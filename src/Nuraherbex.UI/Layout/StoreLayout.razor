@@ -5,9 +5,10 @@
 @inject CartState Cart
 @inject AuthState Auth
 @inject ContentState Content
+@inject ProjectState Project
 
 @* Port of App.jsx AppContent shell (storefront variant): ambient orbs, sticky header, routed main, footer, cart drawer, modals. *@
-<div class="min-h-screen @(IsStorefront ? "bg-white text-gray-900" : (IsLightAccountPage ? "account-page-shell" : "bg-[#07050b] text-slate-100")) flex flex-col selection:bg-purple-600 selection:text-white relative">
+<div class="min-h-screen @(IsStorefront ? "bg-white text-gray-900 selection:bg-purple-600 selection:text-white" : (IsLightAccountPage ? "account-page-shell selection:bg-purple-600 selection:text-white" : "bg-[#07050b] text-slate-100 selection:bg-purple-600 selection:text-white")) flex flex-col relative">
     @if (!IsStorefront)
     {
         <div class="scroll-progress-bar"></div>

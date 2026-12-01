@@ -2,6 +2,7 @@
 @inject NavigationManager Nav
 @inject CartState Cart
 @inject CatalogState Catalog
+@inject ProjectState Project
 
 <section id="stamina-power" class="nh-power">
     <div class="nh-power-bg" aria-hidden="true">
@@ -16,56 +17,89 @@
 
     <div class="nh-power-inner">
         <div class="nh-power-visual nhs" data-nh-reveal="left">
-            <div class="nhs-stage" aria-label="STAMIX daily ritual">
+            <div class="nhs-stage" aria-label="@(Project.IsMidFit ? "MidFit transformation method" : "STAMIX daily ritual")">
                 <span class="nhs-glow" aria-hidden="true"></span>
                 <span class="nhs-ring r1" aria-hidden="true"></span>
                 <span class="nhs-ring r2" aria-hidden="true"></span>
                 <span class="nhs-floor" aria-hidden="true"></span>
-                <img class="nhs-jar" src="_content/Nuraherbex.UI/images/product-2.png" alt="STAMIX Botanical Vitality Formula jar" />
+                @if (Project.IsMidFit)
+                {
+                    <div style="width:170px;height:170px;border-radius:36px;background:linear-gradient(135deg,rgba(115,45,189,0.35),rgba(234,88,12,0.4));border:2px solid rgba(255,255,255,0.3);box-shadow:0 20px 50px rgba(0,0,0,0.6);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:30px auto;position:relative;z-index:2;">
+                        <span style="font-size:46px;font-weight:900;color:#fff;">M</span>
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#fdba74;margin-top:6px;">MIDFIT PROTOCOL</span>
+                    </div>
+                }
+                else
+                {
+                    <img class="nhs-jar" src="_content/Nuraherbex.UI/images/product-2.png" alt="STAMIX Botanical Vitality Formula jar" />
+                }
 
-                @for (var i = 0; i < Steps.Length; i++)
+                @for (var i = 0; i < ActiveSteps.Length; i++)
                 {
                     var idx = i;
-                    <button type="button" class="nhs-card c@(idx) @(_step == idx ? "on" : "")" @onclick="() => Select(idx)" aria-label="Step @(idx + 1): @Steps[idx].Title">
-                        <span class="nhs-card-ic"><Icon Name="@Steps[idx].Icon" Size="18" /></span>
-                        <span class="nhs-card-tx"><small>STEP @(idx + 1)</small><strong>@Steps[idx].Card</strong><em>@Steps[idx].CardSub</em></span>
+                    <button type="button" class="nhs-card c@(idx) @(_step == idx ? "on" : "")" @onclick="() => Select(idx)" aria-label="Step @(idx + 1): @ActiveSteps[idx].Title">
+                        <span class="nhs-card-ic"><Icon Name="@ActiveSteps[idx].Icon" Size="18" /></span>
+                        <span class="nhs-card-tx"><small>STEP @(idx + 1)</small><strong>@ActiveSteps[idx].Card</strong><em>@ActiveSteps[idx].CardSub</em></span>
                         <i class="nhs-card-bar" @key="@($"{idx}-{_step}-{_tick}")"></i>
                     </button>
                 }
             </div>
 
-            <button type="button" class="nh-power-other" @onclick='() => Nav.NavigateTo("/catalog/gut-365")' aria-label="Explore GUT 365 digestive support">
-                <img src="_content/Nuraherbex.UI/images/product-1.png" alt="" />
-                <span><strong>GUT 365</strong><small>Explore another daily blend <b>→</b></small></span>
-            </button>
+            @if (Project.IsMidFit)
+            {
+                <button type="button" class="nh-power-other" @onclick='() => Nav.NavigateTo("/#consultation")' aria-label="Book free consultation">
+                    <span style="width:36px;height:36px;border-radius:10px;background:#732dbd;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;">M</span>
+                    <span><strong>1-ON-1 COACHING</strong><small>Schedule your assessment <b>→</b></small></span>
+                </button>
+            }
+            else
+            {
+                <button type="button" class="nh-power-other" @onclick='() => Nav.NavigateTo("/catalog/gut-365")' aria-label="Explore GUT 365 digestive support">
+                    <img src="_content/Nuraherbex.UI/images/product-1.png" alt="" />
+                    <span><strong>GUT 365</strong><small>Explore another daily blend <b>→</b></small></span>
+                </button>
+            }
         </div>
 
         <div class="nh-power-copy">
-            <span class="nh-eyebrow light" data-nh-reveal>STAMIX · STAMINA POWER</span>
-            <h2 class="nh-power-title" data-nh-reveal>Fuel the strength<br />you were <em>born</em> with.</h2>
+            <span class="nh-eyebrow light" data-nh-reveal>@(Project.IsMidFit ? "THE MIDFIT METHOD · PROTOCOL" : "STAMIX · STAMINA POWER")</span>
+            <h2 class="nh-power-title" data-nh-reveal>
+                @(Project.IsMidFit ? "Fuel the strength" : "Fuel the strength")<br />
+                @(Project.IsMidFit ? "you deserve to " : "you were ")<em>@(Project.IsMidFit ? "achieve." : "born with.")</em>
+            </h2>
             <p class="nh-power-text" data-nh-reveal>
-                A whole-botanical blend built on Ashwagandha and time-honoured Ayurvedic herbs, made for men who
-                run on empty — steady energy through the day, a clear head and a body that bounces back.
+                @(Project.IsMidFit 
+                    ? "A clinical fitness protocol designed by doctors and expert coaches — steady fat loss, lean muscle hypertrophy and daily WhatsApp accountability."
+                    : "A whole-botanical blend built on Ashwagandha and time-honoured Ayurvedic herbs, made for men who run on empty — steady energy through the day, a clear head and a body that bounces back.")
             </p>
 
             <ul class="nh-power-tags" data-nh-reveal aria-label="Key benefits">
-                <li><Icon Name="Zap" Size="15" /> Sustained energy</li>
-                <li><Icon Name="Sparkles" Size="15" /> Mental focus</li>
-                <li><Icon Name="HeartPulse" Size="15" /> Recovery &amp; resilience</li>
+                @if (Project.IsMidFit)
+                {
+                    <li><Icon Name="Activity" Size="15" /> Doctor consultation</li>
+                    <li><Icon Name="Flame" Size="15" /> Custom diet &amp; workouts</li>
+                    <li><Icon Name="MessageSquare" Size="15" /> Daily WhatsApp tracking</li>
+                }
+                else
+                {
+                    <li><Icon Name="Zap" Size="15" /> Sustained energy</li>
+                    <li><Icon Name="Sparkles" Size="15" /> Mental focus</li>
+                    <li><Icon Name="HeartPulse" Size="15" /> Recovery &amp; resilience</li>
+                }
             </ul>
 
             <div class="nh-ritual-head" data-nh-reveal>
-                <span>Your daily ritual</span>
+                <span>@(Project.IsMidFit ? "Your transformation path" : "Your daily ritual")</span>
                 <i aria-hidden="true"></i>
             </div>
             <ol class="nh-ritual-steps nh-ritual-live">
-                @for (var i = 0; i < Steps.Length; i++)
+                @for (var i = 0; i < ActiveSteps.Length; i++)
                 {
                     var idx = i;
                     <li data-nh-reveal style="--d:@(idx * 120)ms" class="@(_step == idx ? "active" : "")">
                         <button type="button" @onclick="() => Select(idx)" aria-current="@(_step == idx ? "step" : "false")">
                             <b>@(idx + 1)</b>
-                            <div><strong>@Steps[idx].Title</strong><span>@Steps[idx].Text</span></div>
+                            <div><strong>@ActiveSteps[idx].Title</strong><span>@ActiveSteps[idx].Text</span></div>
                         </button>
                     </li>
                 }
@@ -73,10 +107,10 @@
 
             <div class="nh-power-cta" data-nh-reveal>
                 <button class="nh-btn-light" @onclick="AddStamix">
-                    <Icon Name="ShoppingBag" Size="18" /> <span>Add STAMIX — @SiteConfig.Money(_price)</span>
+                    <Icon Name="Zap" Size="18" /> <span>@(Project.IsMidFit ? "Book Free Consultation" : "Add STAMIX — " + SiteConfig.Money(_price))</span>
                 </button>
-                <button class="nh-btn-ghost" @onclick='() => Nav.NavigateTo("/products/stamix")'>
-                    <span>Explore the formula</span> <Icon Name="ArrowRight" Size="16" />
+                <button class="nh-btn-ghost" @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20know%20more%20about%20your%20fitness%20programs" : "/products/stamix")'>
+                    <span>@(Project.IsMidFit ? "Chat on WhatsApp" : "Explore the formula")</span> <Icon Name="ArrowRight" Size="16" />
                 </button>
             </div>
         </div>
@@ -86,6 +120,13 @@
 @code {
     private sealed record RitualStep(string Title, string Text, string Icon, string Card, string CardSub);
 
+    private static readonly RitualStep[] MidFitSteps =
+    {
+        new("Assessment", "Medical history, body composition and baseline goals evaluation.", "Activity", "Clinical Assessment", "Doctor & coach review"),
+        new("Custom Blueprint", "Personalized workout schedule and macro-calculated nutrition plan.", "Flame", "Tailored Protocol", "Custom nutrition & workouts"),
+        new("Daily Tracking", "Everyday coach review of your meal photos, workout sets and water.", "MessageSquare", "WhatsApp Reviews", "Daily habit tracking"),
+    };
+
     private static readonly RitualStep[] Steps =
     {
         new("Scoop", "Take one serving of the powder as directed on the label.", "Package", "One 20 g serving", "A single measured scoop"),
@@ -93,7 +134,9 @@
         new("Repeat daily", "Stay consistent for the full 25-day ritual and build lasting vitality.", "Leaf", "25-day ritual", "Build lasting vitality"),
     };
 
-    private static readonly TimeSpan StepDuration = TimeSpan.FromSeconds(7);   // keep in sync with --nh-reel-ms in home-v4.css
+    private RitualStep[] ActiveSteps => Project.IsMidFit ? MidFitSteps : Steps;
+
+    private static readonly TimeSpan StepDuration = TimeSpan.FromSeconds(7);
     private decimal _price = 1299m;
     private string _cartName = "STAMIX — Botanical Vitality Formula";
     private string _cartServing = "500 g · 25-day ritual";
@@ -104,6 +147,13 @@
     protected override async Task OnInitializedAsync()
     {
         RestartTimer();
+        if (Project.IsMidFit)
+        {
+            _price = 2499m;
+            _cartName = "MIDFIT 360 — Transformation Protocol";
+            _cartServing = "12-Week Transformation Plan";
+            return;
+        }
         var p = await Catalog.FindAsync("stamix-single");
         if (p is null) return;
         _price = p.Price;
@@ -115,7 +165,7 @@
 
     private void OnTick(object? state) => InvokeAsync(() =>
     {
-        _step = (_step + 1) % Steps.Length;
+        _step = (_step + 1) % ActiveSteps.Length;
         StateHasChanged();
     });
 
@@ -128,6 +178,12 @@
 
     private async Task AddStamix()
     {
+        if (Project.IsMidFit)
+        {
+            Nav.NavigateTo("https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20book%20a%20free%20fitness%20consultation");
+            return;
+        }
+
         await Cart.AddToCartAsync(new CartItem
         {
             Id = "stamix-single",

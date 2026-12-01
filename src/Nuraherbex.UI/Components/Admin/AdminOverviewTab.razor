@@ -1,3 +1,5 @@
+@inject ProjectState Project
+
 <div class="space-y-4">
 
     @* KPI Cards *@
@@ -35,7 +37,7 @@
             Logistics &amp; Quality Integration Summary
         </h3>
         <p class="text-xs text-zinc-400 leading-relaxed">
-            Nura Herbex supports nationwide delivery and publishes batch-specific laboratory reports, including available Certificate of Analysis (COA) and heavy-metal test results, for customer review.
+            @(Project.IsMidFit ? "MidFit supports nationwide fitness consultation and team operations." : "Nura Herbex supports nationwide delivery and publishes batch-specific laboratory reports, including available Certificate of Analysis (COA) and heavy-metal test results, for customer review.")
         </p>
     </div>
 

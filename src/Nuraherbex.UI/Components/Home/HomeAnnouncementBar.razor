@@ -1,18 +1,33 @@
 @inject ContentState Content
+@inject ProjectState Project
 
 <div class="nh-announce" role="region" aria-label="Store announcements">
     <div class="nh-announce-track">
         @for (var loop = 0; loop < 2; loop++)
         {
             <div class="nh-announce-set" aria-hidden="@(loop == 1 ? "true" : "false")">
-                <span><Icon Name="Truck" Size="14" /> @Content.P("home.announce.1")</span>
-                <span class="nh-announce-dot"></span>
-                <span><Icon Name="Leaf" Size="14" /> @Content.P("home.announce.2")</span>
-                <span class="nh-announce-dot"></span>
-                <span><Icon Name="ShieldCheck" Size="14" /> @Content.P("home.announce.3")</span>
-                <span class="nh-announce-dot"></span>
-                <span><Icon Name="Zap" Size="14" /> @Content.P("home.announce.4")</span>
-                <span class="nh-announce-dot"></span>
+                @if (Project.IsMidFit)
+                {
+                    <span><Icon Name="Activity" Size="14" /> Free 1-on-1 Fitness Consultation</span>
+                    <span class="nh-announce-dot"></span>
+                    <span><Icon Name="ShieldCheck" Size="14" /> Certified Coaches &amp; Doctors</span>
+                    <span class="nh-announce-dot"></span>
+                    <span><Icon Name="Flame" Size="14" /> 100% Tailored Workout &amp; Nutrition Protocols</span>
+                    <span class="nh-announce-dot"></span>
+                    <span><Icon Name="Zap" Size="14" /> Daily WhatsApp Accountability</span>
+                    <span class="nh-announce-dot"></span>
+                }
+                else
+                {
+                    <span><Icon Name="Truck" Size="14" /> @Content.P("home.announce.1")</span>
+                    <span class="nh-announce-dot"></span>
+                    <span><Icon Name="Leaf" Size="14" /> @Content.P("home.announce.2")</span>
+                    <span class="nh-announce-dot"></span>
+                    <span><Icon Name="ShieldCheck" Size="14" /> @Content.P("home.announce.3")</span>
+                    <span class="nh-announce-dot"></span>
+                    <span><Icon Name="Zap" Size="14" /> @Content.P("home.announce.4")</span>
+                    <span class="nh-announce-dot"></span>
+                }
             </div>
         }
     </div>

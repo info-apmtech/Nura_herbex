@@ -1,3 +1,5 @@
+@inject ProjectState Project
+
 <section id="faq" class="nh-faq">
     <div class="nh-faq-inner">
         <div class="nh-section-head" data-nh-reveal>
@@ -6,7 +8,7 @@
         </div>
 
         <div class="nh-faq-list">
-            @foreach (var (q, i) in Items.Select((q, i) => (q, i)))
+            @foreach (var (q, i) in ActiveItems.Select((q, i) => (q, i)))
             {
                 var idx = i;
                 var open = _open == idx;
@@ -26,6 +28,15 @@
     private int _open = 0;
     private record Faq(string Q, string A);
 
+    private static readonly Faq[] MidFitItems =
+    {
+        new("Do I need gym equipment to join MidFit?", "No! Your coach designs your workout based on what you have — whether it's home bodyweight, dumbbells, or a full gym setup."),
+        new("How does the 1-on-1 coach and doctor consultation work?", "After signing up, a senior coach and clinical doctor review your health assessment, medical history and fitness goals to build your personalized blueprint."),
+        new("How does WhatsApp accountability work?", "Your coach tracks your daily meals, workout execution and water intake on WhatsApp every single day, keeping you consistent."),
+        new("Can I get a customized diet for pre-diabetes, thyroid or PCOD?", "Yes! Our clinical nutrition protocols are customized by doctors for metabolic health, pre-diabetes reversal, thyroid and PCOS/PCOD."),
+        new("How do I book a consultation?", "Click Book Free Call or message us directly on WhatsApp at +91 9047479047 to schedule your initial session."),
+    };
+
     private static readonly Faq[] Items =
     {
         new("How do I take STAMIX?", "Mix one serving into warm milk or water once a day, as directed on the label. A 500 g jar is a 25-day ritual."),
@@ -34,4 +45,6 @@
         new("Can I verify the quality of my batch?", "Every jar carries a batch code. Enter it on our Verify page to view the quality checks for that batch."),
         new("How fast is delivery and can I track it?", "Orders ship quickly across India and you can follow every update on the Track Order page."),
     };
+
+    private Faq[] ActiveItems => Project.IsMidFit ? MidFitItems : Items;
 }

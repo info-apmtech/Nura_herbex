@@ -1,49 +1,98 @@
+@inject ProjectState Project
+
 <section class="nh-benefits">
     <div class="nh-benefits-inner">
-        
-        @* Column 1: Natural Ingredients *@
-        <div class="nh-benefit-item" data-nh-reveal style="--d:0ms">
-            <div class="nh-benefit-icon green">
-                <Icon Name="Leaf" Size="22" />
+        @if (Project.IsMidFit)
+        {
+            @* Column 1: Certified Coaches *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:0ms">
+                <div class="nh-benefit-icon green">
+                    <Icon Name="Activity" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Certified Coaches</h3>
+                    <p class="nh-benefit-sub">1-ON-1 PERSONAL GUIDANCE</p>
+                </div>
             </div>
-            <div>
-                <h3 class="nh-benefit-title">Natural Ingredients</h3>
-                <p class="nh-benefit-sub">PLANT-BASED GOODNESS</p>
-            </div>
-        </div>
 
-        @* Column 2: No Added Preservatives *@
-        <div class="nh-benefit-item" data-nh-reveal style="--d:100ms">
-            <div class="nh-benefit-icon green">
-                <Icon Name="FlaskConical" Size="22" />
+            @* Column 2: Doctor Consultation *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:100ms">
+                <div class="nh-benefit-icon green">
+                    <Icon Name="ShieldCheck" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Doctor Consultation</h3>
+                    <p class="nh-benefit-sub">CLINICAL HEALTH EVALUATION</p>
+                </div>
             </div>
-            <div>
-                <h3 class="nh-benefit-title">No Added Preservatives</h3>
-                <p class="nh-benefit-sub">CLEAN &amp; PURE FORMULA</p>
-            </div>
-        </div>
 
-        @* Column 3: Quality Focused *@
-        <div class="nh-benefit-item" data-nh-reveal style="--d:200ms">
-            <div class="nh-benefit-icon purple">
-                <Icon Name="ShieldCheck" Size="22" />
+            @* Column 3: Custom Nutrition *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:200ms">
+                <div class="nh-benefit-icon purple">
+                    <Icon Name="Flame" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Custom Nutrition</h3>
+                    <p class="nh-benefit-sub">TAILORED DIET BLUEPRINT</p>
+                </div>
             </div>
-            <div>
-                <h3 class="nh-benefit-title">Quality Focused</h3>
-                <p class="nh-benefit-sub">PREMIUM STANDARDS</p>
-            </div>
-        </div>
 
-        @* Column 4: Everyday Wellness *@
-        <div class="nh-benefit-item" data-nh-reveal style="--d:300ms">
-            <div class="nh-benefit-icon purple">
-                <Icon Name="Sparkles" Size="22" />
+            @* Column 4: WhatsApp Accountability *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:300ms">
+                <div class="nh-benefit-icon purple">
+                    <Icon Name="Sparkles" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Daily Accountability</h3>
+                    <p class="nh-benefit-sub">WHATSAPP TRACKING &amp; REVIEWS</p>
+                </div>
             </div>
-            <div>
-                <h3 class="nh-benefit-title">Everyday Wellness</h3>
-                <p class="nh-benefit-sub">MORE ENERGY BRIGHTER DAYS</p>
+        }
+        else
+        {
+            @* Column 1: Natural Ingredients *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:0ms">
+                <div class="nh-benefit-icon green">
+                    <Icon Name="Leaf" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Natural Ingredients</h3>
+                    <p class="nh-benefit-sub">PLANT-BASED GOODNESS</p>
+                </div>
             </div>
-        </div>
 
+            @* Column 2: No Added Preservatives *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:100ms">
+                <div class="nh-benefit-icon green">
+                    <Icon Name="FlaskConical" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">No Added Preservatives</h3>
+                    <p class="nh-benefit-sub">CLEAN &amp; PURE FORMULA</p>
+                </div>
+            </div>
+
+            @* Column 3: Quality Focused *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:200ms">
+                <div class="nh-benefit-icon purple">
+                    <Icon Name="ShieldCheck" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Quality Focused</h3>
+                    <p class="nh-benefit-sub">PREMIUM STANDARDS</p>
+                </div>
+            </div>
+
+            @* Column 4: Everyday Wellness *@
+            <div class="nh-benefit-item" data-nh-reveal style="--d:300ms">
+                <div class="nh-benefit-icon purple">
+                    <Icon Name="Sparkles" Size="22" />
+                </div>
+                <div>
+                    <h3 class="nh-benefit-title">Everyday Wellness</h3>
+                    <p class="nh-benefit-sub">MORE ENERGY BRIGHTER DAYS</p>
+                </div>
+            </div>
+        }
     </div>
 </section>

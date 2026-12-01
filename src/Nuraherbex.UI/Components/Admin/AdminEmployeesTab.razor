@@ -1,5 +1,6 @@
 @inject ApiClient Api
 @inject AdminSession AdminAuth
+@inject ProjectState Project
 
 <div class="ld em">
 
@@ -9,7 +10,7 @@
             <p>Each employee signs in at <strong>/admin</strong> with their own email and password. What each person can open is decided by their <strong>designation</strong> (see Designations &amp; rights).</p>
         </div>
         <div class="em-head-actions">
-            <ExportButton Title="Employees" FileName="nura-employees" Columns="@(new[] { "Name", "Email", "Phone", "Role", "Designation", "Department", "Status", "Open leads", "Open tasks", "Last sign-in", "Created" })" Rows="ExportRows" Disabled="@(FilteredEmployees.Count == 0)" />
+            <ExportButton Title="Employees" FileName="@(Project.IsMidFit ? "medfit-employees" : "nura-employees")" Columns="@(new[] { "Name", "Email", "Phone", "Role", "Designation", "Department", "Status", "Open leads", "Open tasks", "Last sign-in", "Created" })" Rows="ExportRows" Disabled="@(FilteredEmployees.Count == 0)" />
             @if (_employees.Any(e => !e.IsActive))
             {
                 <label class="em-switch" title="Show or hide removed employees">
@@ -42,7 +43,7 @@
             <h4>@(_editingId is null ? "New employee" : "Edit employee")</h4>
             <div class="em-grid">
                 <label>Full name<input type="text" required maxlength="200" @bind="_form.Name" @bind:event="oninput" placeholder="e.g. Priya Raman" /></label>
-                <label>Work email (login)<input type="email" required maxlength="200" @bind="_form.Email" @bind:event="oninput" placeholder="name@nuraherbex.com" autocomplete="off" /></label>
+                <label>Work email (login)<input type="email" required maxlength="200" @bind="_form.Email" @bind:event="oninput" placeholder="@(Project.IsMidFit ? "name@medfits.in" : "name@nuraherbex.com")" autocomplete="off" /></label>
                 <label>Phone<input type="tel" maxlength="32" @bind="_form.Phone" @bind:event="oninput" placeholder="+91 98765 43210" /></label>
                 <label>Designation <small class="em-hint">decides which pages they can open</small>
                     <select @bind="_form.DesignationId">

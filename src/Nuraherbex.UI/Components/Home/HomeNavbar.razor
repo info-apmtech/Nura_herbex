@@ -2,19 +2,33 @@
 @inject NavigationManager Nav
 @inject CartState Cart
 @inject BrowserInterop Browser
+@inject ProjectState Project
 
 <header class="nh-navbar">
     <div class="nh-nav-inner">
         
         @* Brand Logo *@
-        <button @onclick="GoHome" class="nh-nav-brand" aria-label="Nura Herbex Home">
-            <img src="_content/Nuraherbex.UI/images/logo-mark.png" alt="Nura Herbex Emblem" class="nh-nav-logo" />
-            <div class="nh-nav-brand-text">
-                <span class="nh-nav-brand-title">
-                    NURA <span>HERBEX</span><sup>®</sup>
-                </span>
-                <span class="nh-nav-brand-sub">Ayurvedic Wellness</span>
-            </div>
+        <button @onclick="GoHome" class="nh-nav-brand" aria-label="@(Project.IsMidFit ? "MidFit Home" : "Nura Herbex Home")">
+            @if (Project.IsMidFit)
+            {
+                <span class="nh-nav-logo" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:20px;font-family:Inter,system-ui,sans-serif;box-shadow:0 3px 10px rgba(115,45,189,0.3);flex-shrink:0;">M</span>
+                <div class="nh-nav-brand-text">
+                    <span class="nh-nav-brand-title">
+                        MID<span>FIT</span><sup>®</sup>
+                    </span>
+                    <span class="nh-nav-brand-sub">Fitness &amp; Wellness</span>
+                </div>
+            }
+            else
+            {
+                <img src="_content/Nuraherbex.UI/images/logo-mark.png" alt="Nura Herbex Emblem" class="nh-nav-logo" />
+                <div class="nh-nav-brand-text">
+                    <span class="nh-nav-brand-title">
+                        NURA <span>HERBEX</span><sup>®</sup>
+                    </span>
+                    <span class="nh-nav-brand-sub">Ayurvedic Wellness</span>
+                </div>
+            }
         </button>
 
         @* Right Actions: Search, Cart with purple badge, Hamburger Menu *@
@@ -69,8 +83,16 @@
     <aside class="nhd" role="dialog" aria-modal="true" aria-label="Site navigation">
         <div class="nhd-top">
             <div class="nhd-brand">
-                <img src="_content/Nuraherbex.UI/images/logo-mark.png" alt="" />
-                <span><strong>NURA HERBEX</strong><small>Ayurvedic Wellness</small></span>
+                @if (Project.IsMidFit)
+                {
+                    <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:18px;">M</span>
+                    <span><strong>MIDFIT</strong><small>Fitness &amp; Wellness</small></span>
+                }
+                else
+                {
+                    <img src="_content/Nuraherbex.UI/images/logo-mark.png" alt="" />
+                    <span><strong>NURA HERBEX</strong><small>Ayurvedic Wellness</small></span>
+                }
             </div>
             <button type="button" class="nhd-close" @onclick="CloseMenu" aria-label="Close menu"><Icon Name="X" Size="18" /></button>
         </div>

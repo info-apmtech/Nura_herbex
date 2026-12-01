@@ -63,6 +63,38 @@ public class ApiClient(HttpClient http, SessionTokens tokens)
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
+            // Auto-retry once after a brief pause to handle server cold-starts seamlessly
+            try
+            {
+                await Task.Delay(1200);
+                using var retryReq = new HttpRequestMessage(method, path);
+                var token = who == Who.Admin ? tokens.AdminToken : who == Who.Customer ? tokens.CustomerToken : null;
+                if (!string.IsNullOrEmpty(token)) retryReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                if (body is not null) retryReq.Content = new StringContent(JsonSerializer.Serialize(body, body.GetType(), J), System.Text.Encoding.UTF8, "application/json");
+
+                using var retryRes = await http.SendAsync(retryReq);
+                var retryText = await retryRes.Content.ReadAsStringAsync();
+                if (!string.IsNullOrWhiteSpace(retryText))
+                {
+                    try
+                    {
+                        var retryParsed = JsonSerializer.Deserialize<T>(retryText, J);
+                        if (retryParsed is not null)
+                        {
+                            if (!retryRes.IsSuccessStatusCode)
+                            {
+                                retryParsed.Success = false;
+                                retryParsed.Message ??= Describe((int)retryRes.StatusCode);
+                            }
+                            else if (!HasSuccessFlag(retryText)) retryParsed.Success = true;
+                            return retryParsed;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+
             return new T { Success = false, Message = "Unable to reach the server. Please check your connection and try again." };
         }
     }

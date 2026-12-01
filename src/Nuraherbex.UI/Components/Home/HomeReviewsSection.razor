@@ -1,12 +1,13 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <section id="reviews" class="nhr">
     <div class="nhr-inner">
         <div class="nhr-head" data-nh-reveal>
             <div>
-                <span class="nh-eyebrow">CUSTOMER STORIES</span>
-                <h2 class="nhr-title">Loved by people who <em>feel the difference</em></h2>
+                <span class="nh-eyebrow">@(Project.IsMidFit ? "MEMBER TRANSFORMATIONS" : "CUSTOMER STORIES")</span>
+                <h2 class="nhr-title">Loved by @(Project.IsMidFit ? "members" : "people") who <em>feel the difference</em></h2>
             </div>
             @if (_reviews.Count > 0)
             {
@@ -14,7 +15,7 @@
                     <strong>@_avg.ToString("0.0")</strong>
                     <div>
                         <span class="nhr-stars">@for (var i = 0; i < 5; i++) { <Icon Name="Star" Size="16" Fill="@(i < Math.Round(_avg) ? "currentColor" : "none")" /> }</span>
-                        <small>Based on @_reviews.Count verified @(_reviews.Count == 1 ? "review" : "reviews")</small>
+                        <small>Based on @_reviews.Count verified @(_reviews.Count == 1 ? (Project.IsMidFit ? "transformation" : "review") : (Project.IsMidFit ? "transformations" : "reviews"))</small>
                     </div>
                 </div>
             }
@@ -47,7 +48,7 @@
                         <figcaption>
                             @if (!string.IsNullOrEmpty(r.ProfileImageData)) { <img src="@r.ProfileImageData" alt="@r.Name" loading="lazy" /> }
                             else { <span class="nhr-avatar">@Initial(r.Name)</span> }
-                            <div><strong>@r.Name</strong><span>@(string.IsNullOrWhiteSpace(r.City) ? "India" : r.City) · Verified buyer</span></div>
+                            <div><strong>@r.Name</strong><span>@(string.IsNullOrWhiteSpace(r.City) ? "India" : r.City) · @(Project.IsMidFit ? "Verified member" : "Verified buyer")</span></div>
                         </figcaption>
                     </figure>
                 }
@@ -61,13 +62,30 @@
     private double _avg;
     private bool _loading = true;
 
+    private static readonly ReviewDto[] MidFitSampleReviews =
+    {
+        new() { Id = "1", Name = "Karthik Sundaram", City = "Chennai", Rating = 5, Title = "Lost 14 kg in 16 weeks!", Body = "The 1-on-1 coach tracking on WhatsApp made all the difference. I never felt starved and my energy levels at work have shot up significantly." },
+        new() { Id = "2", Name = "Dr. Priya Narayanan", City = "Bangalore", Rating = 5, Title = "Reversed pre-diabetes baseline", Body = "As a doctor myself, I appreciated the clinical depth of the assessment. My HbA1c dropped from 6.3 to 5.4 in 3 months with their personalized nutrition roadmap." },
+        new() { Id = "3", Name = "Vignesh Murugan", City = "Coimbatore", Rating = 5, Title = "7.5 kg lean muscle gained", Body = "The hypertrophy programming and weekly form video reviews corrected my deadlift and squat. Best fitness decision I have ever made." },
+    };
+
     private static string Initial(string n) => string.IsNullOrWhiteSpace(n) ? "?" : n.Trim()[..1].ToUpperInvariant();
 
     protected override async Task OnInitializedAsync()
     {
-        var list = await Api.GetReviewsAsync();
-        _reviews = list.Where(r => !string.IsNullOrWhiteSpace(r.Body)).Take(6).ToList();
-        _avg = _reviews.Count == 0 ? 0 : _reviews.Average(r => Math.Clamp(r.Rating, 1, 5));
-        _loading = false;
+        try
+        {
+            var list = await Api.GetReviewsAsync();
+            _reviews = list.Where(r => !string.IsNullOrWhiteSpace(r.Body)).Take(6).ToList();
+            if (Project.IsMidFit && _reviews.Count == 0)
+            {
+                _reviews = MidFitSampleReviews.ToList();
+            }
+            _avg = _reviews.Count == 0 ? 0 : _reviews.Average(r => Math.Clamp(r.Rating, 1, 5));
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 }

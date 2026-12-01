@@ -1,5 +1,8 @@
 @inject NavigationManager Nav
+@inject ProjectState Project
 
+@if (!Project.IsMidFit)
+{
 <section id="ingredients" class="nh-ing">
     <div class="nh-section-inner">
         <div class="nh-section-head" data-nh-reveal>
@@ -29,6 +32,7 @@
         </div>
     </div>
 </section>
+}
 
 @code {
     private record Ing(string Name, string Tag, string Desc, string Image);

@@ -17,7 +17,7 @@ namespace Nuraherbex.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "admin,sales")]
-public class StaffController(NuraDbContext db, LeadService leads, WhatsAppService whatsapp, OrderService orders, MediaSigner signer, RightsService rightsService, ILogger<StaffController> log) : StaffControllerBase(rightsService)
+public class StaffController(NuraDbContext db, LeadService leads, WhatsAppService whatsapp, OrderService orders, MediaSigner signer, RightsService rightsService, IConfiguration config, ILogger<StaffController> log) : StaffControllerBase(rightsService)
 {
     // ---- Session ---------------------------------------------------------------------
 
@@ -117,30 +117,53 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
                 viewCounts["no_answer"] = await naQ.CountAsync();
             }
 
-            var baseQuery = InView(db.Leads.AsNoTracking(), view);
-            if (view == LeadViews.Transfers)
+            var isSearching = !string.IsNullOrWhiteSpace(q);
+            var baseQuery = isSearching ? db.Leads.AsNoTracking() : InView(db.Leads.AsNoTracking(), view);
+
+            if (isSearching)
             {
-                if (!CanAll(LeadViews.Leads)) baseQuery = baseQuery.Where(l => l.PendingTransferToEmployeeId == MyId);
-                else if (assignee == "me") baseQuery = baseQuery.Where(l => l.PendingTransferToEmployeeId == MyId);
-                else if (long.TryParse(assignee, out var aid)) baseQuery = baseQuery.Where(l => l.PendingTransferToEmployeeId == aid || l.PendingTransferFromEmployeeId == aid);
+                // When actively searching, search across all leads if user has access to at least one CRM panel.
+                if (!CanAll("leads") && !CanAll("interested") && !CanAll("care"))
+                {
+                    baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == MyId || l.PendingTransferToEmployeeId == MyId);
+                }
+                else if (assignee == "unassigned")
+                {
+                    baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == null);
+                }
+                else if (assignee == "me")
+                {
+                    baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == MyId);
+                }
+                else if (long.TryParse(assignee, out var aid))
+                {
+                    baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == aid);
+                }
+
+                var term = q!.Trim();
+                var digits = new string(term.Where(char.IsDigit).ToArray());
+                baseQuery = baseQuery.Where(l => l.Name.Contains(term) || (digits.Length > 0 && l.Phone.Contains(digits)) || (l.Email != null && l.Email.Contains(term)));
             }
             else
             {
-                if (!CanAll(view)) baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == MyId);
-                else if (assignee == "unassigned") baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == null);
-                else if (assignee == "me") baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == MyId);
-                else if (long.TryParse(assignee, out var aid)) baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == aid);
+                if (view == LeadViews.Transfers)
+                {
+                    if (!CanAll(LeadViews.Leads)) baseQuery = baseQuery.Where(l => l.PendingTransferToEmployeeId == MyId);
+                    else if (assignee == "me") baseQuery = baseQuery.Where(l => l.PendingTransferToEmployeeId == MyId);
+                    else if (long.TryParse(assignee, out var aid)) baseQuery = baseQuery.Where(l => l.PendingTransferToEmployeeId == aid || l.PendingTransferFromEmployeeId == aid);
+                }
+                else
+                {
+                    if (!CanAll(view)) baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == MyId);
+                    else if (assignee == "unassigned") baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == null);
+                    else if (assignee == "me") baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == MyId);
+                    else if (long.TryParse(assignee, out var aid)) baseQuery = baseQuery.Where(l => l.AssignedToEmployeeId == aid);
+                }
             }
             var scopeQuery = baseQuery; // before search, for the unread total
 
             if (!string.IsNullOrWhiteSpace(source))
                 baseQuery = LeadSources.TryParse(source, out var sourceEnum) ? baseQuery.Where(l => l.Source == sourceEnum) : baseQuery.Where(_ => false);
-            if (!string.IsNullOrWhiteSpace(q))
-            {
-                var term = q.Trim();
-                var digits = new string(term.Where(char.IsDigit).ToArray());
-                baseQuery = baseQuery.Where(l => l.Name.Contains(term) || (digits.Length > 0 && l.Phone.Contains(digits)) || (l.Email != null && l.Email.Contains(term)));
-            }
 
             // Date-wise filtering (Today, Yesterday, 7D, or Custom IST Range)
             DateTime? filterFromUtc = null;
@@ -176,7 +199,11 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
                 filterToUtc = FollowUpService.ToUtc(tDate.AddDays(1));
             }
 
-            if (filterFromUtc.HasValue && filterToUtc.HasValue)
+            if (!isSearching && filterFromUtc.HasValue && filterToUtc.HasValue)
+            {
+                baseQuery = baseQuery.Where(l => l.CreatedAt >= filterFromUtc.Value && l.CreatedAt < filterToUtc.Value);
+            }
+            else if (isSearching && !string.IsNullOrWhiteSpace(datePreset) && filterFromUtc.HasValue && filterToUtc.HasValue)
             {
                 baseQuery = baseQuery.Where(l => l.CreatedAt >= filterFromUtc.Value && l.CreatedAt < filterToUtc.Value);
             }
@@ -313,10 +340,70 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
         var existing = await db.Leads.FirstOrDefaultAsync(l => l.Phone == normPhone);
         if (existing is not null)
         {
-            return Conflict(new ApiResult
+            var home = PageOf(existing);
+            var homeLabel = home switch
+            {
+                LeadViews.Care => "Customer Care",
+                LeadViews.Interested => "Hot Leads",
+                LeadViews.Transfers => "Pending Transfers",
+                _ => existing.Status switch
+                {
+                    Nuraherbex.Shared.Models.LeadStatus.FollowUp => "Follow-Up",
+                    Nuraherbex.Shared.Models.LeadStatus.NoAnswer => "No Answer Follow-Up",
+                    Nuraherbex.Shared.Models.LeadStatus.NotInterested => "Not Interested",
+                    _ => "Leads"
+                }
+            };
+            var ownerName = existing.AssignedToEmployeeId is { } eid
+                ? await db.Employees.Where(e => e.Id == eid).Select(e => e.Name).FirstOrDefaultAsync()
+                : "Unassigned";
+
+            if (r.UpdateExisting)
+            {
+                var nowUtc = DateTime.UtcNow;
+                if (!string.IsNullOrWhiteSpace(r.ProductInterest))
+                {
+                    existing.SourceDetail = r.ProductInterest.Trim();
+                }
+                if (!string.IsNullOrWhiteSpace(r.Notes))
+                {
+                    var newNoteLine = $"[{FollowUpService.IstNow:dd MMM yyyy, hh:mm tt}] Enquiry ({r.Source ?? "Call"}): {r.Notes.Trim()}" + (!string.IsNullOrWhiteSpace(r.ProductInterest) ? $" · Product: {r.ProductInterest.Trim()}" : "");
+                    existing.Notes = string.IsNullOrWhiteSpace(existing.Notes)
+                        ? newNoteLine
+                        : $"{existing.Notes}\n{newNoteLine}";
+                }
+                if (r.AssignedToEmployeeId.HasValue && r.AssignedToEmployeeId > 0)
+                {
+                    existing.AssignedToEmployeeId = r.AssignedToEmployeeId.Value;
+                }
+                existing.UpdatedAt = nowUtc;
+                existing.LastContactAt = nowUtc;
+
+                db.LeadStatusHistory.Add(new LeadStatusHistory
+                {
+                    LeadId = existing.Id,
+                    FromStatus = existing.Status,
+                    ToStatus = existing.Status,
+                    Note = $"Manual enquiry added by {MyName}: {r.Notes ?? "Updated details"}",
+                    ChangedBy = MyActorId,
+                    CreatedAt = nowUtc,
+                });
+
+                await db.SaveChangesAsync();
+
+                return Ok(new LeadCreateResponse
+                {
+                    Success = true,
+                    Lead = existing.ToDto(),
+                    Message = $"Existing lead for {existing.Name} ({homeLabel}) updated with your new enquiry notes.",
+                });
+            }
+
+            return Conflict(new LeadCreateResponse
             {
                 Success = false,
-                Message = $"A lead already exists for {r.Phone} ({existing.Name}). You can search and open this lead directly.",
+                Lead = existing.ToDto(),
+                Message = $"A lead already exists for {r.Phone} ({existing.Name}) in {homeLabel} (Owner: {ownerName}). You can open this lead directly or update its notes.",
             });
         }
 
@@ -405,8 +492,17 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
                 }
                 else
                 {
-                    var prodName = !string.IsNullOrWhiteSpace(r.ProductInterest) ? r.ProductInterest.Trim() : "our herbal wellness products";
-                    msgBody = $"Hello {lead.Name}! 🌿 Thank you for reaching out to Nura Herbex regarding {prodName}.\n\nOur wellness advisor is here to help you with product information, dosages, and exclusive offers. How can we assist you today?";
+                    var isMidFit = ProjectConfig.IsMidFit(config["ProjectName"]);
+                    if (isMidFit)
+                    {
+                        var prodName = !string.IsNullOrWhiteSpace(r.ProductInterest) ? r.ProductInterest.Trim() : "our fitness consultation";
+                        msgBody = $"Hello {lead.Name}! 💪 Thank you for reaching out to MidFit regarding {prodName}.\n\nOur fitness advisor is here to help you with consultation, workout programs, and exclusive membership offers. How can we assist you today?";
+                    }
+                    else
+                    {
+                        var prodName = !string.IsNullOrWhiteSpace(r.ProductInterest) ? r.ProductInterest.Trim() : "our herbal wellness products";
+                        msgBody = $"Hello {lead.Name}! 🌿 Thank you for reaching out to Nura Herbex regarding {prodName}.\n\nOur wellness advisor is here to help you with product information, dosages, and exclusive offers. How can we assist you today?";
+                    }
                 }
 
                 waSent = await whatsapp.SendTextAsync(normPhone, msgBody, null, MyName);

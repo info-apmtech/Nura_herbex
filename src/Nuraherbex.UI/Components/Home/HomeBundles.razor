@@ -1,7 +1,10 @@
 @inject NavigationManager Nav
 @inject CartState Cart
 @inject CatalogState Catalog
+@inject ProjectState Project
 
+@if (!Project.IsMidFit)
+{
 <section id="bundles" class="nhb">
     <div class="nhb-inner">
         <div class="nh-section-head" data-nh-reveal>
@@ -72,6 +75,7 @@
         </p>
     </div>
 </section>
+}
 
 @code {
     private sealed record Pack(string Id, string Name, string Supply, int Jars, int Days, decimal Price, decimal Compare, string Ribbon, bool Featured, string[] Perks, string Serving);

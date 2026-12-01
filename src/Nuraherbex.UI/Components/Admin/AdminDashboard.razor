@@ -1,22 +1,23 @@
 @inject ApiClient Api
+@inject ProjectState Project
 
 <section class="admin-overview">
     <div class="admin-overview-hero">
         <div class="admin-overview-intro">
-            <span class="admin-eyebrow">NURA HERBEX <span class="admin-overview-separator">/</span> STORE OVERVIEW</span>
-            <h2>Your store, in focus.</h2>
-            <p>Sales, fulfillment and customer activity—ready for your next step.</p>
+            <span class="admin-eyebrow">@Project.BrandName.ToUpperInvariant() <span class="admin-overview-separator">/</span> @(Project.IsMidFit ? "WORKSPACE OVERVIEW" : "STORE OVERVIEW")</span>
+            <h2>@(Project.IsMidFit ? "Your workspace, in focus." : "Your store, in focus.")</h2>
+            <p>@(Project.IsMidFit ? "Consultations, leads and member activity—ready for your next step." : "Sales, fulfillment and customer activity—ready for your next step.")</p>
         </div>
         <div class="admin-overview-hero-meta">
             <div class="admin-action-total"><span>NEEDS ATTENTION</span><strong>@(_loading ? "…" : NeedsAttention)</strong><small>@(NeedsAttention == 1 ? "open action" : "open actions")</small></div>
             <div class="admin-dashboard-actions">
-                <button class="admin-btn" @onclick='() => OnNavigate.InvokeAsync("orders")'><Icon Name="Package" Size="17" /> Review orders</button>
-                <button class="admin-btn admin-btn-primary" @onclick='() => OnNavigate.InvokeAsync("products")'><Icon Name="Plus" Size="17" /> Manage products</button>
+                <button class="admin-btn" @onclick='() => OnNavigate.InvokeAsync(Project.IsMidFit ? "leads" : "orders")'><Icon Name="@(Project.IsMidFit ? "Phone" : "Package")" Size="17" /> @(Project.IsMidFit ? "Review leads" : "Review orders")</button>
+                <button class="admin-btn admin-btn-primary" @onclick='() => OnNavigate.InvokeAsync(Project.IsMidFit ? "followups" : "products")'><Icon Name="@(Project.IsMidFit ? "Clock" : "Plus")" Size="17" /> @(Project.IsMidFit ? "Follow-ups" : "Manage products")</button>
             </div>
         </div>
     </div>
 
-    @if (Loading || _loading) { <div role="status" class="admin-notice">Updating your store overview…</div> }
+    @if (Loading || _loading) { <div role="status" class="admin-notice">Updating your @(Project.IsMidFit ? "workspace" : "store") overview…</div> }
     @if (_error is not null) { <div role="alert" class="admin-error">@_error <button class="admin-btn" @onclick="LoadAsync">Retry</button></div> }
 
     <div class="admin-stat-grid admin-overview-kpis">
@@ -40,7 +41,7 @@
         </section>
 
         <section class="admin-card admin-action-panel">
-            <div class="admin-card-heading"><div><span class="admin-panel-kicker">STORE OPERATIONS</span><h3>Action center</h3><p>Items that may need your attention</p></div><span class="admin-action-count">@NeedsAttention</span></div>
+            <div class="admin-card-heading"><div><span class="admin-panel-kicker">@(Project.IsMidFit ? "WORKSPACE OPERATIONS" : "STORE OPERATIONS")</span><h3>Action center</h3><p>Items that may need your attention</p></div><span class="admin-action-count">@NeedsAttention</span></div>
             <button class="admin-attention" @onclick='() => OnNavigate.InvokeAsync("orders")'><span class="admin-attention-icon"><Icon Name="ShoppingBag" Size="19" /></span><span><strong>Orders to fulfill</strong><small>Prepare customer deliveries</small></span><b>@PendingOrders</b><Icon Name="ChevronRight" Size="16" /></button>
             <button class="admin-attention" @onclick='() => OnNavigate.InvokeAsync("reviews")'><span class="admin-attention-icon amber"><Icon Name="MessageSquare" Size="19" /></span><span><strong>Reviews to approve</strong><small>Keep customer feedback moving</small></span><b>@_pendingReviews</b><Icon Name="ChevronRight" Size="16" /></button>
             <button class="admin-attention" @onclick='() => OnNavigate.InvokeAsync("products")'><span class="admin-attention-icon violet"><Icon Name="Package" Size="19" /></span><span><strong>Low-stock products</strong><small>Active products with 10 units or fewer</small></span><b>@LowStockProducts</b><Icon Name="ChevronRight" Size="16" /></button>
@@ -49,7 +50,7 @@
     </div>
 
     <section class="admin-card admin-recent-card">
-        <div class="admin-card-heading"><div><span class="admin-panel-kicker">CUSTOMER ACTIVITY</span><h3>Recent orders</h3><p>The latest activity from your store</p></div><button class="admin-btn admin-btn-small" @onclick='() => OnNavigate.InvokeAsync("orders")'>View all orders <Icon Name="ArrowRight" Size="15" /></button></div>
+        <div class="admin-card-heading"><div><span class="admin-panel-kicker">CUSTOMER ACTIVITY</span><h3>Recent orders</h3><p>The latest activity from your @(Project.IsMidFit ? "workspace" : "store")</p></div><button class="admin-btn admin-btn-small" @onclick='() => OnNavigate.InvokeAsync("orders")'>View all orders <Icon Name="ArrowRight" Size="15" /></button></div>
         @if (!Orders.Any())
         {
             <div class="admin-recent-empty"><span><Icon Name="ShoppingBag" Size="19" /></span><strong>No orders yet</strong><p>New customer orders will appear here.</p></div>

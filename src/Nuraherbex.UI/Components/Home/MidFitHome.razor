@@ -1,0 +1,1612 @@
+@inject NavigationManager Nav
+@inject ProjectState Project
+@inject IJSRuntime JS
+
+<div class="mf-root">
+    @* ---- Top Announcement Strip ---- *@
+    <div class="mf-announce">
+        <div class="mf-container mf-announce-inner">
+            <div class="mf-announce-text">
+                <span class="mf-badge-fire">🔥 SPECIAL INITIATIVE</span>
+                <span>Transform Your Body &amp; Mind — Book Your Free 1-on-1 Fitness Consultation with Certified Coaches</span>
+            </div>
+            <a href="https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20book%20a%20free%20fitness%20consultation" target="_blank" rel="noopener" class="mf-announce-link">
+                <Icon Name="MessageSquare" Size="14" />
+                <span>Chat on WhatsApp</span>
+            </a>
+        </div>
+    </div>
+
+    @* ---- Main Sticky Navbar ---- *@
+    <header class="mf-nav">
+        <div class="mf-container mf-nav-inner">
+            <a href="/" class="mf-brand" aria-label="MidFit Home">
+                <span class="mf-brand-symbol">M</span>
+                <div class="mf-brand-text">
+                    <span class="mf-brand-title">MIDFIT</span>
+                    <span class="mf-brand-sub">FITNESS &amp; WELLNESS WORKSPACE</span>
+                </div>
+            </a>
+
+            <nav class="mf-nav-links @(_mobileMenuOpen ? "is-open" : "")">
+                <a href="#programs" @onclick="CloseMobileMenu">Programs</a>
+                <a href="#why-us" @onclick="CloseMobileMenu">Methodology</a>
+                <a href="#consultation" @onclick="CloseMobileMenu">Consultation</a>
+                <a href="#stories" @onclick="CloseMobileMenu">Transformations</a>
+                <a href="#faq" @onclick="CloseMobileMenu">FAQ</a>
+            </nav>
+
+            <div class="mf-nav-actions">
+                <a href="/admin" class="mf-btn mf-btn-dark" title="Open Team Workspace">
+                    <Icon Name="Lock" Size="15" />
+                    <span>Admin Workspace</span>
+                </a>
+                <a href="#consultation" class="mf-btn mf-btn-primary">
+                    <Icon Name="Zap" Size="15" />
+                    <span>Book Free Call</span>
+                </a>
+                <button type="button" class="mf-nav-toggle" @onclick="ToggleMobileMenu" aria-label="Toggle menu">
+                    <Icon Name="@(_mobileMenuOpen ? "X" : "Menu")" Size="22" />
+                </button>
+            </div>
+        </div>
+    </header>
+
+    @* ---- Hero Section ---- *@
+    <section class="mf-hero">
+        <div class="mf-hero-glow"></div>
+        <div class="mf-container mf-hero-grid">
+            <div class="mf-hero-copy">
+                <div class="mf-hero-eyebrow">
+                    <span class="mf-pill"><Icon Name="Sparkles" Size="13" /> ELITE FITNESS &amp; WELLNESS ARCHITECTURE</span>
+                </div>
+                <h1 class="mf-hero-title">
+                    Transform Your Body.<br />
+                    <span class="mf-gradient-text">Elevate Your Health.</span>
+                </h1>
+                <p class="mf-hero-sub">
+                    Personalized 1-on-1 fitness coaching, doctor-backed clinical evaluations, tailored nutrition planning, and everyday accountability designed for real, lasting results.
+                </p>
+
+                <div class="mf-hero-ctas">
+                    <a href="#consultation" class="mf-cta-primary">
+                        <span>Book Free Consultation</span>
+                        <Icon Name="ArrowRight" Size="18" />
+                    </a>
+                    <a href="https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20know%20more%20about%20your%20fitness%20programs" target="_blank" rel="noopener" class="mf-cta-secondary">
+                        <Icon Name="Phone" Size="17" />
+                        <span>WhatsApp: +91 9047479047</span>
+                    </a>
+                    <a href="/admin" class="mf-cta-ghost">
+                        <Icon Name="Lock" Size="16" />
+                        <span>Team Sign-in</span>
+                    </a>
+                </div>
+
+                <div class="mf-trust-strip">
+                    <div class="mf-trust-item"><Icon Name="CheckCircle2" Size="16" Class="mf-text-orange" /><span>Certified Fitness Coaches</span></div>
+                    <div class="mf-trust-item"><Icon Name="CheckCircle2" Size="16" Class="mf-text-orange" /><span>Doctor Consultation Support</span></div>
+                    <div class="mf-trust-item"><Icon Name="CheckCircle2" Size="16" Class="mf-text-orange" /><span>Customized Diet &amp; Workout Blueprint</span></div>
+                    <div class="mf-trust-item"><Icon Name="CheckCircle2" Size="16" Class="mf-text-orange" /><span>Daily WhatsApp Tracking</span></div>
+                </div>
+            </div>
+
+            @* Visual Stage with Fitness Transformation Dashboard & Floating Glass Badges *@
+            <div class="mf-hero-stage">
+                <div class="mf-stage-glow"></div>
+                
+                @* Floating Glass Badge 1 (Top Left) *@
+                <div class="mf-hero-badge b1">
+                    <div class="mf-badge-icon"><Icon Name="Activity" Size="18" /></div>
+                    <div>
+                        <strong>1-on-1 Coaching</strong>
+                        <span>Doctor &amp; Coach Guidance</span>
+                    </div>
+                </div>
+
+                @* Floating Glass Badge 2 (Top Right) *@
+                <div class="mf-hero-badge b2">
+                    <div class="mf-badge-icon mf-badge-fire"><Icon Name="Flame" Size="18" /></div>
+                    <div>
+                        <strong>12-Week Protocol</strong>
+                        <span>98% Goal Completion</span>
+                    </div>
+                </div>
+
+                @* Centerpiece Athletic Card *@
+                <div class="mf-stage-card">
+                    <div class="mf-card-topbar">
+                        <div class="mf-coach-pill">
+                            <span class="mf-live-dot"></span>
+                            <span>Live Coach Tracking</span>
+                        </div>
+                        <span class="mf-plan-tag">PROTOCOL V2.4</span>
+                    </div>
+
+                    <div class="mf-card-profile">
+                        <div class="mf-avatar-ring">
+                            <span class="mf-avatar-initial">M</span>
+                        </div>
+                        <div class="mf-profile-meta">
+                            <h4>Personalized Fitness Blueprint</h4>
+                            <p>Daily 1-on-1 WhatsApp Accountability</p>
+                        </div>
+                    </div>
+
+                    <div class="mf-metrics-row">
+                        <div class="mf-metric-box">
+                            <span class="mf-metric-label">CALORIE BURN</span>
+                            <strong class="mf-metric-val">680 <small>kcal</small></strong>
+                            <div class="mf-progress-track"><div class="mf-progress-fill" style="width: 85%"></div></div>
+                        </div>
+                        <div class="mf-metric-box">
+                            <span class="mf-metric-label">HEART RATE</span>
+                            <strong class="mf-metric-val">138 <small>BPM</small></strong>
+                            <div class="mf-progress-track"><div class="mf-progress-fill mf-progress-orange" style="width: 72%"></div></div>
+                        </div>
+                        <div class="mf-metric-box">
+                            <span class="mf-metric-label">PROTEIN INTAKE</span>
+                            <strong class="mf-metric-val">145 <small>g</small></strong>
+                            <div class="mf-progress-track"><div class="mf-progress-fill mf-progress-green" style="width: 92%"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="mf-coach-note">
+                        <Icon Name="MessageSquare" Size="16" Class="mf-text-orange" />
+                        <div>
+                            <strong>Senior Coach Check-in:</strong>
+                            <p>"Excellent form today! Hydration target hit. Tomorrow: Lower body hypertrophy."</p>
+                        </div>
+                    </div>
+                </div>
+
+                @* Floating Glass Badge 3 (Bottom Center) *@
+                <div class="mf-hero-badge b3">
+                    <div class="mf-badge-icon mf-badge-green"><Icon Name="CheckCircle2" Size="18" /></div>
+                    <div>
+                        <strong>Daily WhatsApp Check-in</strong>
+                        <span>Real-time Form &amp; Meal Reviews</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---- Stats Bar ---- *@
+    <section class="mf-stats-bar">
+        <div class="mf-container mf-stats-grid">
+            <div class="mf-stat-box">
+                <strong>5,000+</strong>
+                <span>Active Members</span>
+            </div>
+            <div class="mf-stat-box">
+                <strong>98%</strong>
+                <span>Goal Achievement</span>
+            </div>
+            <div class="mf-stat-box">
+                <strong>15+</strong>
+                <span>Certified Coaches &amp; Doctors</span>
+            </div>
+            <div class="mf-stat-box">
+                <strong>24/7</strong>
+                <span>Advisor Accountability</span>
+            </div>
+        </div>
+    </section>
+
+    @* ---- Programs Section ---- *@
+    <section class="mf-section" id="programs">
+        <div class="mf-container">
+            <div class="mf-section-head text-center">
+                <span class="mf-section-tag">TAILORED PROTOCOLS</span>
+                <h2>Specialized Fitness &amp; Health Programs</h2>
+                <p>Every member receives an individually crafted workout and nutritional program aligned with their biological profile and lifestyle goals.</p>
+            </div>
+
+            <div class="mf-grid-4">
+                <div class="mf-card">
+                    <div class="mf-card-icon"><Icon Name="Flame" Size="24" /></div>
+                    <h3>Fat Loss &amp; Metabolic Conditioning</h3>
+                    <p>High-efficiency interval training, strategic caloric expenditure tracking, lean muscle retention, and sustainable diet adjustments.</p>
+                    <ul class="mf-card-list">
+                        <li><Icon Name="Check" Size="14" /> Targeted fat reduction protocols</li>
+                        <li><Icon Name="Check" Size="14" /> Metabolic conditioning workouts</li>
+                        <li><Icon Name="Check" Size="14" /> Sustainable calorie management</li>
+                    </ul>
+                </div>
+
+                <div class="mf-card mf-card-highlight">
+                    <div class="mf-badge-popular">MOST POPULAR</div>
+                    <div class="mf-card-icon"><Icon Name="Activity" Size="24" /></div>
+                    <h3>Muscle Hypertrophy &amp; Strength</h3>
+                    <p>Progressive overload resistance training, compound strength foundations, posture correction, and high-protein nutritional architecture.</p>
+                    <ul class="mf-card-list">
+                        <li><Icon Name="Check" Size="14" /> Customized split routines</li>
+                        <li><Icon Name="Check" Size="14" /> Form correction &amp; video analysis</li>
+                        <li><Icon Name="Check" Size="14" /> Muscle recovery &amp; protein guidance</li>
+                    </ul>
+                </div>
+
+                <div class="mf-card">
+                    <div class="mf-card-icon"><Icon Name="HeartPulse" Size="24" /></div>
+                    <h3>Doctor &amp; Clinical Health Consultation</h3>
+                    <p>In-depth health assessment by certified clinical professionals. Blood report evaluation, posture screening, and injury rehabilitation.</p>
+                    <ul class="mf-card-list">
+                        <li><Icon Name="Check" Size="14" /> Comprehensive vitals screening</li>
+                        <li><Icon Name="Check" Size="14" /> Joint &amp; mobility rehabilitation</li>
+                        <li><Icon Name="Check" Size="14" /> Lifestyle disease reversal guidance</li>
+                    </ul>
+                </div>
+
+                <div class="mf-card">
+                    <div class="mf-card-icon"><Icon Name="Zap" Size="24" /></div>
+                    <h3>Everyday Nutrition &amp; Diet Architecture</h3>
+                    <p>Nutritional plans tailored to traditional Indian culinary preferences. Zero starving, zero unscientific fads—only balanced macro harmony.</p>
+                    <ul class="mf-card-list">
+                        <li><Icon Name="Check" Size="14" /> Flexible Indian meal plans</li>
+                        <li><Icon Name="Check" Size="14" /> Macro &amp; micronutrient balancing</li>
+                        <li><Icon Name="Check" Size="14" /> Weekly progress adjustments</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---- The MidFit Methodology ---- *@
+    <section class="mf-section mf-bg-alt" id="why-us">
+        <div class="mf-container">
+            <div class="mf-section-head text-center">
+                <span class="mf-section-tag">HOW WE WORK</span>
+                <h2>The 3-Step Transformation Blueprint</h2>
+                <p>We take the guesswork out of fitness. Our structured system guarantees measurable milestones from week one.</p>
+            </div>
+
+            <div class="mf-steps-grid">
+                <div class="mf-step-card">
+                    <span class="mf-step-num">01</span>
+                    <h4>Deep 1-on-1 Assessment</h4>
+                    <p>We review your body composition, daily stress levels, metabolic markers, and schedule constraints to map your baseline.</p>
+                </div>
+
+                <div class="mf-step-arrow"><Icon Name="ArrowRight" Size="24" /></div>
+
+                <div class="mf-step-card">
+                    <span class="mf-step-num">02</span>
+                    <h4>Personalized Blueprint</h4>
+                    <p>Your dedicated coach builds your custom workout routines, easy-to-prepare meal plans, and daily activity milestones.</p>
+                </div>
+
+                <div class="mf-step-arrow"><Icon Name="ArrowRight" Size="24" /></div>
+
+                <div class="mf-step-card">
+                    <span class="mf-step-num">03</span>
+                    <h4>Daily WhatsApp Accountability</h4>
+                    <p>Stay on track with constant coach guidance, form checks, milestone reviews, and proactive support when life gets busy.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---- Transformations / Testimonials ---- *@
+    <section class="mf-section" id="stories">
+        <div class="mf-container">
+            <div class="mf-section-head text-center">
+                <span class="mf-section-tag">REAL CLIENTS, REAL RESULTS</span>
+                <h2>Proven Transformations</h2>
+                <p>Hear from everyday professionals who completely transformed their energy, stamina, and health with MidFit.</p>
+            </div>
+
+            <div class="mf-testimonials-grid">
+                <div class="mf-testimonial-card">
+                    <div class="mf-stars">★★★★★</div>
+                    <p class="mf-quote">"MidFit completely changed my perspective on fitness. Within 90 days, I lost 11 kg while eating delicious, normal food. The daily coach WhatsApp check-ins keep you super accountable!"</p>
+                    <div class="mf-client">
+                        <div class="mf-client-av">K</div>
+                        <div>
+                            <strong>Karthik R.</strong>
+                            <small>Software Architect · Lost 11 kg</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mf-testimonial-card">
+                    <div class="mf-stars">★★★★★</div>
+                    <p class="mf-quote">"The doctor consultation portal at MidFit identified my lower back imbalance and tailored a safe, progressive strength routine. Today I am pain-free and stronger than ever."</p>
+                    <div class="mf-client">
+                        <div class="mf-client-av">S</div>
+                        <div>
+                            <strong>Sujatha M.</strong>
+                            <small>Senior Manager · Posture &amp; Strength</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mf-testimonial-card">
+                    <div class="mf-stars">★★★★★</div>
+                    <p class="mf-quote">"I work long 12-hour shifts and thought I had no time for fitness. MidFit designed short, high-impact routines and a simple nutrition guide that fit my life seamlessly."</p>
+                    <div class="mf-client">
+                        <div class="mf-client-av">A</div>
+                        <div>
+                            <strong>Anand Kumar</strong>
+                            <small>Business Owner · Gained 6 kg Lean Muscle</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---- Consultation Booking / Lead Form ---- *@
+    <section class="mf-section mf-bg-alt" id="consultation">
+        <div class="mf-container">
+            <div class="mf-booking-wrap">
+                <div class="mf-booking-intro">
+                    <span class="mf-section-tag">FREE INITIAL SESSION</span>
+                    <h2>Book Your Free 1-on-1 Fitness Consultation</h2>
+                    <p>Discuss your health goals with a senior MidFit coach. We will analyze your routine and map out a personalized strategy to get you started.</p>
+                    
+                    <div class="mf-booking-perks">
+                        <div><Icon Name="CheckCircle2" Size="18" Class="mf-text-orange" /><span>100% Free, No-Obligation Call</span></div>
+                        <div><Icon Name="CheckCircle2" Size="18" Class="mf-text-orange" /><span>Custom Macro &amp; Calorie Calculation</span></div>
+                        <div><Icon Name="CheckCircle2" Size="18" Class="mf-text-orange" /><span>Instant WhatsApp Connection with Your Advisor</span></div>
+                    </div>
+
+                    <div class="mf-advisor-box">
+                        <div class="mf-adv-icon"><Icon Name="Phone" Size="22" /></div>
+                        <div>
+                            <span>Prefer direct assistance?</span>
+                            <strong>Call or WhatsApp: +91 9047479047</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mf-booking-card">
+                    @if (_bookingSuccess)
+                    {
+                        <div class="mf-booking-ok">
+                            <Icon Name="CheckCircle2" Size="48" Class="mf-text-orange" />
+                            <h3>Consultation Request Received!</h3>
+                            <p>Thank you, <strong>@_formName</strong>. Our senior fitness advisor has been notified and will message you on WhatsApp at <strong>@_formPhone</strong> within 15 minutes.</p>
+                            <a href="@GetWhatsAppDirectUrl()" target="_blank" rel="noopener" class="mf-cta-primary" style="margin-top:16px;">
+                                <Icon Name="MessageSquare" Size="18" />
+                                <span>Open WhatsApp Chat Now</span>
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <form @onsubmit="HandleBookingSubmit" @onsubmit:preventDefault class="mf-form">
+                            <h3>Claim Your Free Consultation</h3>
+                            
+                            <label class="mf-field">
+                                <span>Your Full Name</span>
+                                <input type="text" required placeholder="e.g. Ramesh Kumar" @bind="_formName" />
+                            </label>
+
+                            <label class="mf-field">
+                                <span>WhatsApp Phone Number</span>
+                                <input type="tel" required placeholder="e.g. 9876543210" @bind="_formPhone" />
+                            </label>
+
+                            <label class="mf-field">
+                                <span>Primary Goal</span>
+                                <select @bind="_formGoal">
+                                    <option value="Fat Loss & Weight Management">Fat Loss &amp; Weight Management</option>
+                                    <option value="Muscle Building & Strength">Muscle Building &amp; Strength</option>
+                                    <option value="Doctor & Clinical Consultation">Doctor &amp; Clinical Health Consultation</option>
+                                    <option value="General Stamina & Energy">General Stamina &amp; Everyday Energy</option>
+                                </select>
+                            </label>
+
+                            <label class="mf-field">
+                                <span>Message / Preferred Consultation Time</span>
+                                <textarea rows="3" placeholder="Tell us about your fitness background, any injuries, or preferred time for a call..." @bind="_formNotes"></textarea>
+                            </label>
+
+                            <button type="submit" class="mf-cta-primary mf-w-full">
+                                <span>Book Consultation Call →</span>
+                            </button>
+                            
+                            <small class="mf-field-note"><Icon Name="ShieldCheck" Size="14" /> Your privacy is guaranteed. We never spam.</small>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---- FAQ Section ---- *@
+    <section class="mf-section" id="faq">
+        <div class="mf-container mf-narrow">
+            <div class="mf-section-head text-center">
+                <span class="mf-section-tag">COMMON QUESTIONS</span>
+                <h2>Frequently Asked Questions</h2>
+            </div>
+
+            <div class="mf-faq-list">
+                <div class="mf-faq-item">
+                    <h4>What makes MidFit different from a regular gym membership?</h4>
+                    <p>At a regular gym, you pay for equipment access and are left to figure things out alone. MidFit is an all-inclusive workspace that pairs you with dedicated certified coaches, doctor evaluations, custom diet plans, and daily WhatsApp accountability to guarantee progress.</p>
+                </div>
+                <div class="mf-faq-item">
+                    <h4>Do I need special gym equipment or can I train at home?</h4>
+                    <p>Our programs are built around your situation. Whether you have full gym access, basic dumbbells at home, or prefer bodyweight calisthenics, your coach designs your workouts accordingly.</p>
+                </div>
+                <div class="mf-faq-item">
+                    <h4>Will I receive a strict diet plan that eliminates all my favorite foods?</h4>
+                    <p>No. We believe in sustainable, science-backed lifestyle changes. Your nutrition architect creates balanced meal plans using wholesome Indian foods you enjoy, with flexible caloric tracking so you never feel deprived.</p>
+                </div>
+                <div class="mf-faq-item">
+                    <h4>How does the Doctor Consultation portal work?</h4>
+                    <p>If you have joint issues, past injuries, thyroid, or metabolic concerns, our doctors evaluate your medical history and collaborate directly with your coach to ensure safe and effective exercise selection.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---- MidFit Footer ---- *@
+    <footer class="mf-footer">
+        <div class="mf-container mf-footer-inner">
+            <div class="mf-footer-brand">
+                <a href="/" class="mf-brand">
+                    <span class="mf-brand-symbol">M</span>
+                    <div class="mf-brand-text">
+                        <span class="mf-brand-title">MIDFIT</span>
+                        <span class="mf-brand-sub">FITNESS &amp; WELLNESS WORKSPACE</span>
+                    </div>
+                </a>
+                <p>Empowering individuals to attain peak physical stamina, sustainable body composition, and lifelong health through structured, scientific coaching.</p>
+                <div class="mf-contact-lines">
+                    <div><Icon Name="Phone" Size="15" /><span>+91 9047479047</span></div>
+                    <div><Icon Name="Mail" Size="15" /><span>care@midfit.com</span></div>
+                    <div><Icon Name="Clock" Size="15" /><span>Mon – Sat: 10:00 AM – 7:00 PM</span></div>
+                </div>
+            </div>
+
+            <div class="mf-footer-links">
+                <h4>Navigation</h4>
+                <a href="#programs">Programs</a>
+                <a href="#why-us">Methodology</a>
+                <a href="#consultation">Book Consultation</a>
+                <a href="#stories">Transformations</a>
+                <a href="#faq">FAQ</a>
+            </div>
+
+            <div class="mf-footer-links">
+                <h4>Workspace</h4>
+                <a href="/admin">Admin Workspace</a>
+                <a href="/admin/doctor_portal">Doctor Consultation Portal</a>
+                <a href="/admin/leads">Lead Management</a>
+                <a href="https://crm.medfits.in/admin">CRM Sign-in</a>
+            </div>
+
+            <div class="mf-footer-links">
+                <h4>Legal &amp; Policy</h4>
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Service</a>
+                <a href="/disclaimer">Health Disclaimer</a>
+            </div>
+        </div>
+
+        <div class="mf-container mf-footer-bottom">
+            <span>© 2026 MidFit. All rights reserved. Fitness &amp; Wellness Workspace.</span>
+            <span>Designed for Peak Health &amp; Everyday Vitality</span>
+        </div>
+    </footer>
+</div>
+
+<style>
+.mf-root {
+    background-color: #09090b;
+    color: #f4f4f5;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+}
+.mf-container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+.mf-narrow {
+    max-width: 840px;
+}
+/* Announce */
+.mf-announce {
+    background: #0f172a;
+    border-bottom: 1px solid rgba(234, 88, 12, 0.2);
+    padding: 10px 0;
+    font-size: 13px;
+    color: #e2e8f0;
+}
+.mf-announce-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.mf-announce-text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.mf-badge-fire {
+    background: rgba(234, 88, 12, 0.2);
+    color: #fb923c;
+    border: 1px solid rgba(234, 88, 12, 0.4);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+.mf-announce-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #fb923c;
+    text-decoration: none;
+    font-weight: 600;
+}
+.mf-announce-link:hover {
+    text-decoration: underline;
+}
+/* Navbar */
+.mf-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(9, 9, 11, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #27272a;
+    padding: 14px 0;
+}
+.mf-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+.mf-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #ffffff;
+}
+.mf-brand-symbol {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+}
+.mf-brand-title {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    line-height: 1.1;
+}
+.mf-brand-sub {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #fb923c;
+}
+.mf-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+.mf-nav-links a {
+    color: #a1a1aa;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+.mf-nav-links a:hover {
+    color: #ffffff;
+}
+.mf-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.mf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.mf-btn-dark {
+    background: #18181b;
+    color: #e4e4e7;
+    border: 1px solid #27272a;
+}
+.mf-btn-dark:hover {
+    background: #27272a;
+    color: #ffffff;
+}
+.mf-btn-primary {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+}
+.mf-btn-primary:hover {
+    background: linear-gradient(135deg, #ea580c, #c2410c);
+}
+.mf-nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: #ffffff;
+    cursor: pointer;
+}
+/* Hero */
+.mf-hero {
+    position: relative;
+    padding: 70px 0 60px;
+    overflow: hidden;
+}
+.mf-hero-glow {
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 900px;
+    height: 480px;
+    background: radial-gradient(circle, rgba(234, 88, 12, 0.16) 0%, rgba(9, 9, 11, 0) 70%);
+    pointer-events: none;
+}
+.mf-hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 48px;
+    align-items: center;
+    text-align: left;
+}
+.mf-hero-copy {
+    position: relative;
+    z-index: 2;
+}
+.mf-hero-eyebrow {
+    margin-bottom: 20px;
+}
+.mf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(234, 88, 12, 0.12);
+    border: 1px solid rgba(234, 88, 12, 0.35);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #fdba74;
+}
+.mf-hero-title {
+    font-size: clamp(2.3rem, 4.4vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+    margin: 0 0 20px 0;
+}
+.mf-gradient-text {
+    background: linear-gradient(135deg, #fb923c, #f97316, #ea580c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.mf-hero-sub {
+    font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+    color: #a1a1aa;
+    line-height: 1.65;
+    margin: 0 0 32px 0;
+}
+.mf-hero-ctas {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+    justify-content: flex-start;
+}
+.mf-cta-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 13px 26px;
+    border-radius: 12px;
+    text-decoration: none;
+    box-shadow: 0 10px 24px rgba(234, 88, 12, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: none;
+    cursor: pointer;
+}
+.mf-cta-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(234, 88, 12, 0.45);
+}
+.mf-cta-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #18181b;
+    border: 1px solid #3f3f46;
+    color: #f4f4f5 !important;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 13px 22px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+.mf-cta-secondary:hover {
+    background: #27272a;
+    border-color: #ea580c;
+}
+.mf-cta-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #a1a1aa !important;
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 13px 16px;
+    text-decoration: none;
+}
+.mf-cta-ghost:hover {
+    color: #ffffff !important;
+}
+.mf-trust-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    font-size: 12.5px;
+    color: #d4d4d8;
+    padding-top: 22px;
+    border-top: 1px solid #1f2430;
+    justify-content: flex-start;
+}
+.mf-trust-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mf-text-orange {
+    color: #ea580c;
+}
+
+/* Hero Stage & Showcase Card */
+.mf-hero-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 460px;
+    padding: 24px 10px;
+}
+.mf-stage-glow {
+    position: absolute;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(249, 115, 22, 0.26) 0%, rgba(234, 88, 12, 0.08) 50%, transparent 70%);
+    filter: blur(40px);
+    pointer-events: none;
+    z-index: 0;
+}
+.mf-stage-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 420px;
+    background: rgba(18, 20, 28, 0.92);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(249, 115, 22, 0.35);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(234, 88, 12, 0.12);
+    transition: transform 0.3s ease;
+}
+.mf-stage-card:hover {
+    transform: translateY(-4px);
+}
+.mf-card-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+.mf-coach-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #4ade80;
+}
+.mf-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: mf-pulse 1.8s infinite;
+}
+@@keyframes mf-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+}
+.mf-plan-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #fdba74;
+    background: rgba(234, 88, 12, 0.12);
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+.mf-card-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.mf-avatar-ring {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 19px;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);
+    flex-shrink: 0;
+}
+.mf-profile-meta h4 {
+    margin: 0 0 3px 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+}
+.mf-profile-meta p {
+    margin: 0;
+    font-size: 12px;
+    color: #94a3b8;
+}
+.mf-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.mf-metric-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 10px;
+}
+.mf-metric-label {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #71717a;
+    display: block;
+    margin-bottom: 4px;
+}
+.mf-metric-val {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #ffffff;
+    display: block;
+    margin-bottom: 6px;
+}
+.mf-metric-val small {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #a1a1aa;
+}
+.mf-progress-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+.mf-progress-fill {
+    height: 100%;
+    background: #f97316;
+    border-radius: 2px;
+}
+.mf-progress-orange { background: #fb923c; }
+.mf-progress-green { background: #22c55e; }
+.mf-coach-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: rgba(234, 88, 12, 0.06);
+    border: 1px solid rgba(234, 88, 12, 0.2);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 11.5px;
+    color: #e4e4e7;
+}
+.mf-coach-note strong {
+    color: #fdba74;
+    display: block;
+    margin-bottom: 2px;
+}
+.mf-coach-note p {
+    margin: 0;
+    line-height: 1.45;
+    color: #cbd5e1;
+}
+
+/* Floating Glass Badges */
+.mf-hero-badge {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 9px 14px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    animation: mf-float 4s ease-in-out infinite alternate;
+}
+.mf-hero-badge.b1 {
+    top: 5px;
+    left: -20px;
+    animation-delay: 0s;
+}
+.mf-hero-badge.b2 {
+    top: 35px;
+    right: -25px;
+    animation-delay: 1.5s;
+}
+.mf-hero-badge.b3 {
+    bottom: -15px;
+    left: 30px;
+    animation-delay: 0.8s;
+}
+@@keyframes mf-float {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(-8px); }
+}
+.mf-badge-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(234, 88, 12, 0.15);
+    border: 1px solid rgba(234, 88, 12, 0.3);
+    color: #f97316;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.mf-badge-fire {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
+}
+.mf-badge-green {
+    background: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: #4ade80;
+}
+.mf-hero-badge strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+}
+.mf-hero-badge span {
+    font-size: 10.5px;
+    color: #94a3b8;
+}
+
+@@media (max-width: 1024px) {
+    .mf-hero-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 36px;
+    }
+    .mf-hero-title, .mf-hero-sub {
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .mf-hero-ctas, .mf-trust-strip {
+        justify-content: center;
+    }
+    .mf-hero-stage {
+        min-height: auto;
+    }
+    .mf-hero-badge.b1 { left: 0; top: -10px; }
+    .mf-hero-badge.b2 { right: 0; top: 15px; }
+    .mf-hero-badge.b3 { left: 15px; bottom: -18px; }
+}
+@@media (max-width: 640px) {
+    .mf-hero-badge {
+        display: none;
+    }
+    .mf-trust-strip {
+        grid-template-columns: 1fr;
+        text-align: left;
+    }
+}
+/* Stats Bar */
+.mf-stats-bar {
+    background: #0f172a;
+    border-top: 1px solid #1e293b;
+    border-bottom: 1px solid #1e293b;
+    padding: 36px 0;
+}
+.mf-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    text-align: center;
+}
+.mf-stat-box strong {
+    display: block;
+    font-size: 36px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+.mf-stat-box span {
+    font-size: 13px;
+    color: #94a3b8;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+/* Section Shared */
+.mf-section {
+    padding: 90px 0;
+}
+.mf-bg-alt {
+    background: #0d0f14;
+}
+.mf-section-head {
+    margin-bottom: 54px;
+}
+.mf-section-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: #ea580c;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+.mf-section-head h2 {
+    font-size: clamp(2rem, 3.5vw, 2.8rem);
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+}
+.mf-section-head p {
+    font-size: 16px;
+    color: #a1a1aa;
+    max-width: 620px;
+    margin: 0 auto;
+}
+/* Grid 4 */
+.mf-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+}
+.mf-card {
+    background: #12141a;
+    border: 1px solid #232733;
+    border-radius: 20px;
+    padding: 32px 26px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s, border-color 0.25s;
+}
+.mf-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(234, 88, 12, 0.45);
+}
+.mf-card-highlight {
+    border-color: #ea580c;
+    background: linear-gradient(180deg, #181922 0%, #12141a 100%);
+    box-shadow: 0 12px 30px rgba(234, 88, 12, 0.12);
+}
+.mf-badge-popular {
+    position: absolute;
+    top: -12px;
+    right: 24px;
+    background: #ea580c;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+}
+.mf-card-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: rgba(234, 88, 12, 0.12);
+    color: #ea580c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 22px;
+}
+.mf-card h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 12px;
+    line-height: 1.25;
+}
+.mf-card p {
+    font-size: 14px;
+    color: #9ca3af;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    flex: 1;
+}
+.mf-card-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 13px;
+    color: #d1d5db;
+    border-top: 1px solid #1f2430;
+    padding-top: 18px;
+}
+.mf-card-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mf-card-list li svg {
+    color: #ea580c;
+    flex-shrink: 0;
+}
+/* Steps */
+.mf-steps-grid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+.mf-step-card {
+    background: #141720;
+    border: 1px solid #232733;
+    border-radius: 20px;
+    padding: 34px 28px;
+    flex: 1;
+}
+.mf-step-num {
+    display: inline-block;
+    font-size: 32px;
+    font-weight: 900;
+    color: #ea580c;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+}
+.mf-step-card h4 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 10px;
+}
+.mf-step-card p {
+    font-size: 14px;
+    color: #9ca3af;
+    line-height: 1.6;
+    margin: 0;
+}
+.mf-step-arrow {
+    color: #ea580c;
+    flex-shrink: 0;
+}
+/* Testimonials */
+.mf-testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+}
+.mf-testimonial-card {
+    background: #12141a;
+    border: 1px solid #232733;
+    border-radius: 20px;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.mf-stars {
+    color: #f59e0b;
+    font-size: 18px;
+    margin-bottom: 14px;
+    letter-spacing: 2px;
+}
+.mf-quote {
+    font-size: 15px;
+    color: #e4e4e7;
+    line-height: 1.65;
+    font-style: italic;
+    margin-bottom: 24px;
+}
+.mf-client {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.mf-client-av {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ea580c;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.mf-client strong {
+    display: block;
+    font-size: 14.5px;
+    color: #ffffff;
+}
+.mf-client small {
+    display: block;
+    font-size: 12px;
+    color: #fb923c;
+}
+/* Booking Section */
+.mf-booking-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+}
+.mf-booking-intro h2 {
+    font-size: clamp(2rem, 3.2vw, 2.6rem);
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 16px;
+    line-height: 1.15;
+}
+.mf-booking-intro p {
+    font-size: 15.5px;
+    color: #a1a1aa;
+    line-height: 1.7;
+    margin-bottom: 28px;
+}
+.mf-booking-perks {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 14.5px;
+    color: #e4e4e7;
+    margin-bottom: 34px;
+}
+.mf-booking-perks div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.mf-advisor-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #181b24;
+    border: 1px solid #2a3040;
+    border-radius: 14px;
+    padding: 16px 20px;
+}
+.mf-adv-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: rgba(234, 88, 12, 0.15);
+    color: #ea580c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.mf-advisor-box span {
+    display: block;
+    font-size: 12px;
+    color: #9ca3af;
+}
+.mf-advisor-box strong {
+    font-size: 15px;
+    color: #ffffff;
+}
+.mf-booking-card {
+    background: #13151c;
+    border: 1px solid #252936;
+    border-radius: 24px;
+    padding: 38px 32px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+}
+.mf-form h3 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 22px;
+}
+.mf-field {
+    display: block;
+    margin-bottom: 18px;
+}
+.mf-field span {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e4e4e7;
+    margin-bottom: 7px;
+}
+.mf-field input,
+.mf-field select,
+.mf-field textarea {
+    width: 100%;
+    background: #0c0e12;
+    border: 1px solid #272b38;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.mf-field input:focus,
+.mf-field select:focus,
+.mf-field textarea:focus {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
+}
+.mf-w-full {
+    width: 100%;
+    margin-top: 8px;
+}
+.mf-field-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #71717a;
+    margin-top: 14px;
+}
+.mf-booking-ok {
+    text-align: center;
+    padding: 24px 8px;
+}
+.mf-booking-ok h3 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 18px 0 10px;
+}
+.mf-booking-ok p {
+    font-size: 14.5px;
+    color: #a1a1aa;
+    line-height: 1.6;
+}
+/* FAQ */
+.mf-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.mf-faq-item {
+    background: #12141a;
+    border: 1px solid #232733;
+    border-radius: 16px;
+    padding: 24px 28px;
+}
+.mf-faq-item h4 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 10px;
+}
+.mf-faq-item p {
+    font-size: 14.5px;
+    color: #9ca3af;
+    line-height: 1.65;
+    margin: 0;
+}
+/* Footer */
+.mf-footer {
+    background: #08090c;
+    border-top: 1px solid #1a1e28;
+    padding: 70px 0 30px;
+    font-size: 14px;
+    color: #71717a;
+}
+.mf-footer-inner {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 50px;
+}
+.mf-footer-brand p {
+    margin: 18px 0 22px;
+    font-size: 13.5px;
+    color: #a1a1aa;
+    line-height: 1.6;
+    max-width: 360px;
+}
+.mf-contact-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 13px;
+    color: #d4d4d8;
+}
+.mf-contact-lines div {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.mf-contact-lines svg {
+    color: #ea580c;
+}
+.mf-footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.mf-footer-links h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.mf-footer-links a {
+    color: #a1a1aa;
+    text-decoration: none;
+    font-size: 13.5px;
+    transition: color 0.2s;
+}
+.mf-footer-links a:hover {
+    color: #ea580c;
+}
+.mf-footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #181a22;
+    padding-top: 24px;
+    font-size: 12.5px;
+    color: #71717a;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+/* Responsive */
+@@media (max-width: 960px) {
+    .mf-nav-links {
+        display: none;
+    }
+    .mf-nav-links.is-open {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #0c0e14;
+        border-bottom: 1px solid #232733;
+        padding: 24px;
+        gap: 16px;
+    }
+    .mf-nav-toggle {
+        display: block;
+    }
+    .mf-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+    .mf-steps-grid {
+        flex-direction: column;
+    }
+    .mf-step-arrow {
+        transform: rotate(90deg);
+    }
+    .mf-booking-wrap {
+        grid-template-columns: 1fr;
+    }
+    .mf-footer-inner {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+@@media (max-width: 600px) {
+    .mf-announce-inner {
+        justify-content: center;
+        text-align: center;
+    }
+    .mf-btn-dark {
+        display: none;
+    }
+    .mf-stats-grid {
+        grid-template-columns: 1fr;
+    }
+    .mf-footer-inner {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+@code {
+    private bool _mobileMenuOpen;
+    private bool _bookingSuccess;
+    private string _formName = "";
+    private string _formPhone = "";
+    private string _formGoal = "Fat Loss & Weight Management";
+    private string _formNotes = "";
+
+    private void ToggleMobileMenu() => _mobileMenuOpen = !_mobileMenuOpen;
+    private void CloseMobileMenu() => _mobileMenuOpen = false;
+
+    private string GetWhatsAppDirectUrl()
+    {
+        var msg = $"Hello MidFit! 💪 My name is {_formName.Trim()}. I want to consult regarding {_formGoal}. My notes: {_formNotes.Trim()}";
+        return $"https://wa.me/919047479047?text={Uri.EscapeDataString(msg)}";
+    }
+
+    private void HandleBookingSubmit()
+    {
+        if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formPhone)) return;
+        _bookingSuccess = true;
+    }
+}

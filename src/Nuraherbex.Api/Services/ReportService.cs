@@ -324,6 +324,8 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
         }
         var employees = await empsQuery.OrderBy(e => e.Name).ToListAsync();
         var empIds = employees.Select(e => e.Id).ToList();
+        var empNameToId = employees.ToDictionary(e => e.Name.Trim().ToLowerInvariant(), e => e.Id);
+        var empIdSet = empIds.ToHashSet();
 
         // 1. Leads assigned to each employee
         var totalLeadsMap = await db.Leads.AsNoTracking()
@@ -332,7 +334,7 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
             .Select(g => new { EmployeeId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.EmployeeId, x => x.Count);
 
-        // 2. Leads converted within period (Leads ethana mudichirukanga)
+        // 2. Leads converted within period (Orders Booked)
         var convertedLeads = await db.Leads.AsNoTracking()
             .Where(l => l.ConvertedAt >= fromUtc && l.ConvertedAt < toUtc && l.AssignedToEmployeeId != null && empIds.Contains(l.AssignedToEmployeeId.Value))
             .Select(l => new { l.Id, EmployeeId = l.AssignedToEmployeeId!.Value, l.ConvertedAt })
@@ -342,32 +344,74 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
             .GroupBy(l => l.EmployeeId)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // 3. Follow-ups completed within period (Connected / Responded only - No answer excluded)
+        // 3. Follow-ups completed within period (from tasks)
         var doneFollowUps = await db.FollowUps.AsNoTracking()
             .Where(f => f.Status == FollowUpStatus.Done && f.CompletedAt >= fromUtc && f.CompletedAt < toUtc && f.AssignedToEmployeeId != null && empIds.Contains(f.AssignedToEmployeeId.Value))
             .Select(f => new { f.Id, EmployeeId = f.AssignedToEmployeeId!.Value, f.Outcome, f.CompletedAt })
             .ToListAsync();
 
-        // Follow-ups Done: No answer varakoodathu; call panni reply pannavanga (connected calls) mattum thaan varanum
-        var doneByEmp = doneFollowUps
-            .Where(f => !IsNoAnswer(f.Outcome))
-            .GroupBy(f => f.EmployeeId)
+        // 4. Transitions in LeadStatusHistory within period
+        // Category A: From New leads -> (FollowUp, Interested, NotInterested, NoAnswer)
+        // Category B: Rescheduled follow-ups -> (FromStatus == FollowUp && ToStatus == FollowUp)
+        var historyRecords = await db.LeadStatusHistory.AsNoTracking()
+            .Where(h => h.CreatedAt >= fromUtc && h.CreatedAt < toUtc &&
+                       ((h.FromStatus == LeadStatus.New && (h.ToStatus == LeadStatus.FollowUp || h.ToStatus == LeadStatus.Interested || h.ToStatus == LeadStatus.NotInterested || h.ToStatus == LeadStatus.NoAnswer))
+                        || (h.FromStatus == LeadStatus.FollowUp && h.ToStatus == LeadStatus.FollowUp && h.Note != null && h.Note.StartsWith("Follow-up rescheduled"))))
+            .Select(h => new { h.Id, h.LeadId, h.FromStatus, h.ToStatus, h.Note, h.ChangedBy, h.CreatedAt })
+            .ToListAsync();
+
+        var historyLeadIds = historyRecords.Select(h => h.LeadId).Distinct().ToList();
+        var leadOwners = await db.Leads.AsNoTracking()
+            .Where(l => historyLeadIds.Contains(l.Id) && l.AssignedToEmployeeId != null)
+            .ToDictionaryAsync(l => l.Id, l => l.AssignedToEmployeeId!.Value);
+
+        long? ResolveEmpId(string? changedBy, long leadId)
+        {
+            if (!string.IsNullOrWhiteSpace(changedBy))
+            {
+                var cb = changedBy.Trim();
+                if (cb.StartsWith("admin:", StringComparison.OrdinalIgnoreCase)) cb = cb["admin:".Length..].Trim();
+                if (cb.StartsWith("employee:", StringComparison.OrdinalIgnoreCase)) cb = cb["employee:".Length..].Trim();
+                if (long.TryParse(cb, out var parsedId) && empIdSet.Contains(parsedId)) return parsedId;
+                if (empNameToId.TryGetValue(cb.ToLowerInvariant(), out var namedId)) return namedId;
+            }
+            if (leadOwners.TryGetValue(leadId, out var ownerId) && empIdSet.Contains(ownerId)) return ownerId;
+            return null;
+        }
+
+        var historyWithEmp = historyRecords
+            .Select(h => new
+            {
+                h.Id,
+                h.LeadId,
+                h.FromStatus,
+                h.ToStatus,
+                EmployeeId = ResolveEmpId(h.ChangedBy, h.LeadId),
+                Date = FollowUpService.ToIst(h.CreatedAt).ToString("yyyy-MM-dd"),
+                h.CreatedAt
+            })
+            .Where(x => x.EmployeeId.HasValue && empIdSet.Contains(x.EmployeeId.Value))
+            .ToList();
+
+        var newFollowUpByEmp = historyWithEmp
+            .Where(x => (x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.FollowUp)
+                     || (x.FromStatus == LeadStatus.FollowUp && x.ToStatus == LeadStatus.FollowUp))
+            .GroupBy(x => x.EmployeeId!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // 4. Outcomes breakdown within period
-        var noAnswerByEmp = doneFollowUps
-            .Where(f => IsNoAnswer(f.Outcome))
-            .GroupBy(f => f.EmployeeId)
+        var newInterestedByEmp = historyWithEmp
+            .Where(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.Interested)
+            .GroupBy(x => x.EmployeeId!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        var interestedByEmp = doneFollowUps
-            .Where(f => IsInterested(f.Outcome))
-            .GroupBy(f => f.EmployeeId)
+        var newNotInterestedByEmp = historyWithEmp
+            .Where(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.NotInterested)
+            .GroupBy(x => x.EmployeeId!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        var notInterestedByEmp = doneFollowUps
-            .Where(f => IsNotInterested(f.Outcome))
-            .GroupBy(f => f.EmployeeId)
+        var newNoAnswerByEmp = historyWithEmp
+            .Where(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.NoAnswer)
+            .GroupBy(x => x.EmployeeId!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
 
         // 5. Pending and Overdue follow-ups
@@ -390,10 +434,20 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
         {
             var assigned = totalLeadsMap.GetValueOrDefault(emp.Id, 0);
             var won = convertedByEmp.GetValueOrDefault(emp.Id, 0);
-            var fuDone = doneByEmp.GetValueOrDefault(emp.Id, 0);
-            var naCount = noAnswerByEmp.GetValueOrDefault(emp.Id, 0);
-            var intCount = interestedByEmp.GetValueOrDefault(emp.Id, 0);
-            var notIntCount = notInterestedByEmp.GetValueOrDefault(emp.Id, 0);
+
+            // Follow-ups done = done callbacks/reschedules from tasks + new lead followups + history reschedules
+            var fuDone = doneFollowUps.Count(f => f.EmployeeId == emp.Id && IsCallbackOrFollowUp(f.Outcome))
+                       + newFollowUpByEmp.GetValueOrDefault(emp.Id, 0);
+
+            var intCount = doneFollowUps.Count(f => f.EmployeeId == emp.Id && IsInterested(f.Outcome))
+                         + newInterestedByEmp.GetValueOrDefault(emp.Id, 0);
+
+            var notIntCount = doneFollowUps.Count(f => f.EmployeeId == emp.Id && IsNotInterested(f.Outcome))
+                            + newNotInterestedByEmp.GetValueOrDefault(emp.Id, 0);
+
+            var naCount = doneFollowUps.Count(f => f.EmployeeId == emp.Id && IsNoAnswer(f.Outcome))
+                        + newNoAnswerByEmp.GetValueOrDefault(emp.Id, 0);
+
             var pend = pendingByEmp.GetValueOrDefault(emp.Id, 0);
             var over = overdueByEmp.GetValueOrDefault(emp.Id, 0);
             var winRate = assigned > 0 ? Math.Round((decimal)won * 100m / assigned, 1) : 0m;
@@ -424,8 +478,8 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
             .GroupBy(l => (Date: FollowUpService.ToIst(l.ConvertedAt!.Value).ToString("yyyy-MM-dd"), l.EmployeeId))
             .ToDictionary(g => g.Key, g => g.Count());
 
-        var doneByDateEmp = doneFollowUps
-            .Where(f => f.CompletedAt != null && !IsNoAnswer(f.Outcome))
+        var fuDoneByDateEmp = doneFollowUps
+            .Where(f => f.CompletedAt != null && IsCallbackOrFollowUp(f.Outcome))
             .GroupBy(f => (Date: FollowUpService.ToIst(f.CompletedAt!.Value).ToString("yyyy-MM-dd"), f.EmployeeId))
             .ToDictionary(g => g.Key, g => g.Count());
 
@@ -444,27 +498,58 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
             .GroupBy(f => (Date: FollowUpService.ToIst(f.CompletedAt!.Value).ToString("yyyy-MM-dd"), f.EmployeeId))
             .ToDictionary(g => g.Key, g => g.Count());
 
+        var histFuByDateEmp = historyWithEmp
+            .Where(x => (x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.FollowUp)
+                     || (x.FromStatus == LeadStatus.FollowUp && x.ToStatus == LeadStatus.FollowUp))
+            .GroupBy(x => (x.Date, EmployeeId: x.EmployeeId!.Value))
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var histIntByDateEmp = historyWithEmp
+            .Where(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.Interested)
+            .GroupBy(x => (x.Date, EmployeeId: x.EmployeeId!.Value))
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var histNotIntByDateEmp = historyWithEmp
+            .Where(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.NotInterested)
+            .GroupBy(x => (x.Date, EmployeeId: x.EmployeeId!.Value))
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var histNaByDateEmp = historyWithEmp
+            .Where(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.NoAnswer)
+            .GroupBy(x => (x.Date, EmployeeId: x.EmployeeId!.Value))
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var allDateEmpKeys = convByDateEmp.Keys
-            .Union(doneByDateEmp.Keys)
+            .Union(fuDoneByDateEmp.Keys)
             .Union(naByDateEmp.Keys)
             .Union(intByDateEmp.Keys)
             .Union(notIntByDateEmp.Keys)
+            .Union(histFuByDateEmp.Keys)
+            .Union(histIntByDateEmp.Keys)
+            .Union(histNotIntByDateEmp.Keys)
+            .Union(histNaByDateEmp.Keys)
             .OrderByDescending(k => k.Date)
             .ThenBy(k => empNames.GetValueOrDefault(k.EmployeeId, ""))
             .ToList();
 
         foreach (var k in allDateEmpKeys)
         {
+            var converted = convByDateEmp.GetValueOrDefault(k, 0);
+            var fuDone = fuDoneByDateEmp.GetValueOrDefault(k, 0) + histFuByDateEmp.GetValueOrDefault(k, 0);
+            var hot = intByDateEmp.GetValueOrDefault(k, 0) + histIntByDateEmp.GetValueOrDefault(k, 0);
+            var notInt = notIntByDateEmp.GetValueOrDefault(k, 0) + histNotIntByDateEmp.GetValueOrDefault(k, 0);
+            var na = naByDateEmp.GetValueOrDefault(k, 0) + histNaByDateEmp.GetValueOrDefault(k, 0);
+
             dailyList.Add(new EmployeeDailyPerformanceDto
             {
                 Date = k.Date,
                 EmployeeId = k.EmployeeId,
                 EmployeeName = empNames.GetValueOrDefault(k.EmployeeId, $"Employee #{k.EmployeeId}"),
-                LeadsConverted = convByDateEmp.GetValueOrDefault(k, 0),
-                FollowUpsDone = doneByDateEmp.GetValueOrDefault(k, 0),
-                NoAnswerCount = naByDateEmp.GetValueOrDefault(k, 0),
-                InterestedCount = intByDateEmp.GetValueOrDefault(k, 0),
-                NotInterestedCount = notIntByDateEmp.GetValueOrDefault(k, 0),
+                LeadsConverted = converted,
+                FollowUpsDone = fuDone,
+                NoAnswerCount = na,
+                InterestedCount = hot,
+                NotInterestedCount = notInt,
             });
         }
 
@@ -475,11 +560,15 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
             FromUtc = fromUtc,
             ToUtc = toUtc,
             TotalLeadsConverted = convertedLeads.Count,
-            TotalFollowUpsDone = doneFollowUps.Count(f => !IsNoAnswer(f.Outcome)),
-            TotalNoAnswerCount = doneFollowUps.Count(f => IsNoAnswer(f.Outcome)),
-            TotalInterestedCount = doneFollowUps.Count(f => IsInterested(f.Outcome)),
-            TotalNotInterestedCount = doneFollowUps.Count(f => IsNotInterested(f.Outcome)),
-            ByEmployee = byEmployee.OrderByDescending(e => e.LeadsConverted).ThenByDescending(e => e.FollowUpsDone).ToList(),
+            TotalFollowUpsDone = doneFollowUps.Count(f => IsCallbackOrFollowUp(f.Outcome))
+                               + historyWithEmp.Count(x => (x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.FollowUp) || (x.FromStatus == LeadStatus.FollowUp && x.ToStatus == LeadStatus.FollowUp)),
+            TotalNoAnswerCount = doneFollowUps.Count(f => IsNoAnswer(f.Outcome))
+                               + historyWithEmp.Count(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.NoAnswer),
+            TotalInterestedCount = doneFollowUps.Count(f => IsInterested(f.Outcome))
+                                 + historyWithEmp.Count(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.Interested),
+            TotalNotInterestedCount = doneFollowUps.Count(f => IsNotInterested(f.Outcome))
+                                    + historyWithEmp.Count(x => x.FromStatus == LeadStatus.New && x.ToStatus == LeadStatus.NotInterested),
+            ByEmployee = byEmployee.OrderByDescending(e => e.ProductionCount).ThenByDescending(e => e.LeadsConverted).ToList(),
             DailyBreakdown = dailyList
         };
     }
@@ -489,9 +578,7 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
         if (string.IsNullOrWhiteSpace(outcome)) return false;
         var o = outcome.Trim();
         return o.StartsWith(FollowUpOutcomes.NoAnswer, StringComparison.OrdinalIgnoreCase)
-            || o.StartsWith(FollowUpOutcomes.Callback, StringComparison.OrdinalIgnoreCase)
-            || o.StartsWith("No answer", StringComparison.OrdinalIgnoreCase)
-            || o.StartsWith("Call back", StringComparison.OrdinalIgnoreCase);
+            || o.StartsWith("No answer", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsInterested(string? outcome)
@@ -511,6 +598,22 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
             || o.StartsWith("Not interested", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsConverted(string? outcome)
+    {
+        if (string.IsNullOrWhiteSpace(outcome)) return false;
+        var o = outcome.Trim();
+        return o.StartsWith(FollowUpOutcomes.Converted, StringComparison.OrdinalIgnoreCase)
+            || o.StartsWith("Ordered", StringComparison.OrdinalIgnoreCase)
+            || o.StartsWith("Won", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsCallbackOrFollowUp(string? outcome)
+    {
+        if (string.IsNullOrWhiteSpace(outcome)) return true;
+        var o = outcome.Trim();
+        return !IsNoAnswer(o) && !IsInterested(o) && !IsNotInterested(o) && !IsConverted(o);
+    }
+
     public async Task<EmployeePerformanceDetailResponse> EmployeePerformanceDetailsAsync(
         string type,
         DateTime fromUtc,
@@ -521,8 +624,10 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
     {
         var normType = (type ?? "").Trim().ToLowerInvariant();
         var emps = await db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Name);
+        var empNameToId = emps.ToDictionary(e => e.Value.Trim().ToLowerInvariant(), e => e.Key);
         var activeEmpIds = await db.Employees.AsNoTracking().Where(e => e.IsActive).Select(e => e.Id).ToListAsync();
         var empName = employeeId is { } eid && emps.TryGetValue(eid, out var n) ? n : null;
+        var empIdSet = activeEmpIds.ToHashSet();
 
         // If a specific date (yyyy-MM-dd in IST) is requested
         if (!string.IsNullOrWhiteSpace(date) && DateTime.TryParseExact(date.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var specificDate))
@@ -535,15 +640,17 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
         var items = new List<EmployeePerformanceDetailItemDto>();
         string title = normType switch
         {
-            "leads_won" or "leads_converted" or "won" or "orders_booked" or "orders" => "Orders Booked (புக் செய்த ஆர்டர்கள்)",
-            "followups_done" or "done" => "Follow-ups Done (முடித்தவை)",
-            "no_answer" or "noanswer" => "No Answer Follow-up (அழைப்பு எடுக்காதவை)",
-            "interested" or "hot" or "hot_leads" => "Hot Leads / Interested (ஆர்வம் காட்டியவை)",
-            "not_interested" or "notinterested" => "Not Interested (விருப்பமில்லை)",
+            "production" => "Production (Connected Work)",
+            "leads_won" or "leads_converted" or "won" or "orders_booked" or "orders" => "Orders Booked",
+            "followups_done" or "done" => "Follow-ups Done",
+            "no_answer" or "noanswer" => "No Answer Follow-up",
+            "interested" or "hot" or "hot_leads" => "Hot Leads (Interested)",
+            "not_interested" or "notinterested" => "Not Interested",
             _ => "Performance Details"
         };
 
-        if (normType is "leads_won" or "leads_converted" or "won" or "orders_booked" or "orders")
+        // 1. Converted Leads (Orders Booked)
+        if (normType is "production" or "leads_won" or "leads_converted" or "won" or "orders_booked" or "orders")
         {
             var query = db.Leads.AsNoTracking()
                 .Where(l => l.ConvertedAt >= fromUtc && l.ConvertedAt < toUtc);
@@ -577,7 +684,7 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
                     EmployeeName = l.AssignedToEmployeeId is { } eId && emps.TryGetValue(eId, out var ename) ? ename : "Unassigned",
                     Date = ist.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     Time = ist.ToString("hh:mm tt", CultureInfo.InvariantCulture),
-                    Outcome = "Order Converted",
+                    Outcome = "Orders Booked",
                     Notes = l.Notes ?? "",
                     Source = l.Source.ToString(),
                     OrderId = ord?.OrderId,
@@ -585,7 +692,9 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
                 });
             }
         }
-        else if (normType is "followups_done" or "done" or "no_answer" or "noanswer" or "interested" or "hot" or "hot_leads" or "not_interested" or "notinterested")
+
+        // 2. FollowUps Tasks
+        if (normType is "production" or "followups_done" or "done" or "no_answer" or "noanswer" or "interested" or "hot" or "hot_leads" or "not_interested" or "notinterested")
         {
             var query = db.FollowUps.AsNoTracking()
                 .Where(f => f.Status == FollowUpStatus.Done && f.CompletedAt >= fromUtc && f.CompletedAt < toUtc);
@@ -596,9 +705,13 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
                 query = query.Where(f => f.AssignedToEmployeeId != null && activeEmpIds.Contains(f.AssignedToEmployeeId.Value));
 
             var list = await query.OrderByDescending(f => f.CompletedAt).Take(2000).ToListAsync();
-            if (normType is "followups_done" or "done")
+            if (normType is "production")
             {
-                list = list.Where(f => !IsNoAnswer(f.Outcome)).ToList();
+                list = list.Where(f => !IsNoAnswer(f.Outcome)).ToList(); // Production excludes No Answer
+            }
+            else if (normType is "followups_done" or "done")
+            {
+                list = list.Where(f => IsCallbackOrFollowUp(f.Outcome)).ToList();
             }
             else if (normType is "no_answer" or "noanswer")
             {
@@ -640,6 +753,86 @@ public class ReportService(NuraDbContext db, WhatsAppService whatsapp)
                 });
             }
         }
+
+        // 3. LeadStatusHistory transitions (Category A: New leads work, Category B: Rescheduled)
+        if (normType is "production" or "followups_done" or "done" or "interested" or "hot" or "hot_leads" or "not_interested" or "notinterested" or "no_answer" or "noanswer")
+        {
+            var histQuery = db.LeadStatusHistory.AsNoTracking()
+                .Where(h => h.CreatedAt >= fromUtc && h.CreatedAt < toUtc &&
+                           ((h.FromStatus == LeadStatus.New && (h.ToStatus == LeadStatus.FollowUp || h.ToStatus == LeadStatus.Interested || h.ToStatus == LeadStatus.NotInterested || h.ToStatus == LeadStatus.NoAnswer))
+                            || (h.FromStatus == LeadStatus.FollowUp && h.ToStatus == LeadStatus.FollowUp && h.Note != null && h.Note.StartsWith("Follow-up rescheduled"))));
+
+            var historyRecords = await histQuery.OrderByDescending(h => h.CreatedAt).Take(2000).ToListAsync();
+            var historyLeadIds = historyRecords.Select(h => h.LeadId).Distinct().ToList();
+            var leadDict = await db.Leads.AsNoTracking()
+                .Where(l => historyLeadIds.Contains(l.Id))
+                .Select(l => new { l.Id, l.Name, l.Phone, l.Source, l.AssignedToEmployeeId })
+                .ToDictionaryAsync(l => l.Id, l => l);
+
+            foreach (var h in historyRecords)
+            {
+                leadDict.TryGetValue(h.LeadId, out var lead);
+
+                // Resolve employee
+                long? empId = null;
+                if (!string.IsNullOrWhiteSpace(h.ChangedBy))
+                {
+                    var cb = h.ChangedBy.Trim();
+                    if (cb.StartsWith("admin:", StringComparison.OrdinalIgnoreCase)) cb = cb["admin:".Length..].Trim();
+                    if (cb.StartsWith("employee:", StringComparison.OrdinalIgnoreCase)) cb = cb["employee:".Length..].Trim();
+                    if (long.TryParse(cb, out var parsedId) && empIdSet.Contains(parsedId)) empId = parsedId;
+                    else if (empNameToId.TryGetValue(cb.ToLowerInvariant(), out var namedId)) empId = namedId;
+                }
+                if (!empId.HasValue && lead?.AssignedToEmployeeId != null && empIdSet.Contains(lead.AssignedToEmployeeId.Value))
+                {
+                    empId = lead.AssignedToEmployeeId.Value;
+                }
+
+                // Filter by employee if needed
+                if (employeeId.HasValue && empId != employeeId.Value) continue;
+
+                // Filter by type
+                bool matchesType = normType switch
+                {
+                    "production" => h.ToStatus != LeadStatus.NoAnswer,
+                    "followups_done" or "done" => (h.FromStatus == LeadStatus.New && h.ToStatus == LeadStatus.FollowUp) || (h.FromStatus == LeadStatus.FollowUp && h.ToStatus == LeadStatus.FollowUp),
+                    "interested" or "hot" or "hot_leads" => h.FromStatus == LeadStatus.New && h.ToStatus == LeadStatus.Interested,
+                    "not_interested" or "notinterested" => h.FromStatus == LeadStatus.New && h.ToStatus == LeadStatus.NotInterested,
+                    "no_answer" or "noanswer" => h.FromStatus == LeadStatus.New && h.ToStatus == LeadStatus.NoAnswer,
+                    _ => false
+                };
+
+                if (!matchesType) continue;
+
+                var ist = FollowUpService.ToIst(h.CreatedAt);
+                string outcomeDesc = (h.FromStatus, h.ToStatus) switch
+                {
+                    (LeadStatus.New, LeadStatus.FollowUp) => "New -> Follow Up (1-2 days time)",
+                    (LeadStatus.New, LeadStatus.Interested) => "New -> Hot Lead (Interested)",
+                    (LeadStatus.New, LeadStatus.NotInterested) => "New -> Not Interested",
+                    (LeadStatus.New, LeadStatus.NoAnswer) => "New -> No Answer",
+                    (LeadStatus.FollowUp, LeadStatus.FollowUp) => "Follow-up Rescheduled",
+                    _ => $"{h.FromStatus} -> {h.ToStatus}"
+                };
+
+                items.Add(new EmployeePerformanceDetailItemDto
+                {
+                    Id = h.Id,
+                    LeadId = h.LeadId,
+                    LeadName = lead is not null && !string.IsNullOrWhiteSpace(lead.Name) ? lead.Name : "Lead #" + h.LeadId,
+                    LeadPhone = lead?.Phone ?? "",
+                    EmployeeName = empId.HasValue && emps.TryGetValue(empId.Value, out var ename) ? ename : (h.ChangedBy ?? "Staff"),
+                    Date = ist.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Time = ist.ToString("hh:mm tt", CultureInfo.InvariantCulture),
+                    Outcome = outcomeDesc,
+                    Notes = h.Note ?? "",
+                    Source = lead?.Source.ToString() ?? "Lead"
+                });
+            }
+        }
+
+        // Sort latest first
+        items = items.OrderByDescending(x => x.Date).ThenByDescending(x => x.Time).ToList();
 
         return new EmployeePerformanceDetailResponse
         {

@@ -407,9 +407,10 @@ public class EmployeePerformanceDto
     public string Role { get; set; } = "";
     public string Designation { get; set; } = "";
     public int TotalLeads { get; set; }
+    public int ProductionCount => LeadsConverted + FollowUpsDone + InterestedCount + NotInterestedCount;
     public int LeadsConverted { get; set; } // Orders Booked (Leads won)
-    public int FollowUpsDone { get; set; }  // Follow-ups completed
-    public int NoAnswerCount { get; set; }  // No answer follow-up
+    public int FollowUpsDone { get; set; }  // Follow-ups / Callback (1-2 days time / rescheduled)
+    public int NoAnswerCount { get; set; }  // No answer follow-up (Excluded from Production)
     public int InterestedCount { get; set; } // Hot Leads / Interested
     public int NotInterestedCount { get; set; } // Not Interested
     public int PendingFollowUps { get; set; }
@@ -422,9 +423,10 @@ public class EmployeeDailyPerformanceDto
     public string Date { get; set; } = ""; // yyyy-MM-dd
     public long? EmployeeId { get; set; }
     public string EmployeeName { get; set; } = "";
+    public int ProductionCount => LeadsConverted + FollowUpsDone + InterestedCount + NotInterestedCount;
     public int LeadsConverted { get; set; } // Orders Booked
-    public int FollowUpsDone { get; set; }
-    public int NoAnswerCount { get; set; }
+    public int FollowUpsDone { get; set; }  // Follow-ups / Callback
+    public int NoAnswerCount { get; set; }  // No answer (Excluded from Production)
     public int InterestedCount { get; set; } // Hot Leads / Interested
     public int NotInterestedCount { get; set; } // Not Interested
 }
@@ -434,9 +436,10 @@ public class EmployeePerformanceReportResponse : ApiResult
     public string Period { get; set; } = "";
     public DateTime FromUtc { get; set; }
     public DateTime ToUtc { get; set; }
+    public int TotalProductionCount => TotalLeadsConverted + TotalFollowUpsDone + TotalInterestedCount + TotalNotInterestedCount;
     public int TotalLeadsConverted { get; set; } // Orders Booked
-    public int TotalFollowUpsDone { get; set; }
-    public int TotalNoAnswerCount { get; set; }
+    public int TotalFollowUpsDone { get; set; }  // Follow-ups / Callback
+    public int TotalNoAnswerCount { get; set; }  // No Answer (Excluded from Production)
     public int TotalInterestedCount { get; set; } // Hot Leads / Interested
     public int TotalNotInterestedCount { get; set; } // Not Interested
     public List<EmployeePerformanceDto> ByEmployee { get; set; } = new();

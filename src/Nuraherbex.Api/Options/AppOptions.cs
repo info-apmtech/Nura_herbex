@@ -141,6 +141,8 @@ public class WhatsAppOptions
     public const string Section = "WhatsApp";
     /// <summary>The string you type into "Verify token" in Meta's webhook configuration.</summary>
     public string VerifyToken { get; set; } = "";
+    /// <summary>Alias for VerifyToken to match Meta webhook naming conventions.</summary>
+    public string WebhookVerifyToken { get => VerifyToken; set { if (!string.IsNullOrWhiteSpace(value)) VerifyToken = value; } }
     /// <summary>Meta App Secret — used to validate X-Hub-Signature-256 on incoming events.</summary>
     public string AppSecret { get; set; } = "";
     /// <summary>Permanent system-user access token for the Cloud API (outbound messages).</summary>

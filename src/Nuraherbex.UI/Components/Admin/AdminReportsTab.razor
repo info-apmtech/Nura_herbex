@@ -1,5 +1,6 @@
 @using System.Globalization
 @inject ApiClient Api
+@inject ProjectState Project
 
 <div class="ld rp">
     <header class="rp-head">
@@ -74,7 +75,7 @@
             </section>
         }
 
-        <DataTable TItem="List<string>" Items="_view" Columns="_cols" Loading="_loading" Title="@($"{rep.Title} report")" FileName="@($"nura-{rep.Key}-report")"
+        <DataTable TItem="List<string>" Items="_view" Columns="_cols" Loading="_loading" Title="@($"{rep.Title} report")" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-{rep.Key}-report")"
                    ExportMeta="@ExportMeta" RowDetail="@TrailFor(rep)" SearchPlaceholder="@($"Quick search in {rep.Title.ToLowerInvariant()}")" EmptyText="No records match these filters." PageSize="25" />
     }
     else if (_loading) { <div class="ld-card ld-empty">Loading report…</div> }

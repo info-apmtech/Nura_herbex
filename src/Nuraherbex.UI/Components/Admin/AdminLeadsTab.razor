@@ -197,7 +197,11 @@
                                             <span class="ld-bcard-msg">@(lead.LastMessageDirection == "outbound" ? "You: " : "")@(lead.LastMessage ?? lead.FirstMessage ?? "No messages yet")</span>
                                             @if (lead.IsCustomer) { <span class="ld-bcard-conv"><Icon Name="HeartPulse" Size="12" />Converted by <strong>@(lead.ConvertedByName ?? "website order")</strong></span> }
                                             <span class="ld-bcard-tags">
-                                                @if (lead.IsPendingTransfer)
+                                                @if (ViewOf(lead) != Mode)
+                                    {
+                                        <span class="ld-pill" style="background:#ede9fe;color:#5b21b6;font-weight:700;"><Icon Name="@PanelIcon(ViewOf(lead))" Size="10" /> @PanelName(ViewOf(lead))</span>
+                                    }
+                                    @if (lead.IsPendingTransfer)
                                                 {
                                                     <span class="ld-pill ld-transfer"><Icon Name="ArrowRightLeft" Size="10" /> Transfer</span>
                                                     @if (lead.PendingTransferRequestedAt is { } bReq)
@@ -215,7 +219,11 @@
                                             </span>
                                             <span class="ld-bcard-foot">
                                                 <span class="ld-src">@SourceLabel(lead.Source)@(string.IsNullOrEmpty(lead.SourceDetail) ? "" : " · " + lead.SourceDetail)</span>
-                                                @if (lead.IsPendingTransfer)
+                                                @if (ViewOf(lead) != Mode)
+                                    {
+                                        <span class="ld-pill" style="background:#ede9fe;color:#5b21b6;font-weight:700;"><Icon Name="@PanelIcon(ViewOf(lead))" Size="10" /> @PanelName(ViewOf(lead))</span>
+                                    }
+                                    @if (lead.IsPendingTransfer)
                                                 {
                                                     <span class="ld-src">From: @(lead.PendingTransferFromName ?? "Colleague")</span>
                                                 }
@@ -402,6 +410,10 @@
                                     <span class="ld-conv-line"><Icon Name="HeartPulse" Size="11" />Converted by <strong>@(lead.ConvertedByName ?? "website order")</strong></span>
                                 }
                                 <span class="ld-row-meta">
+                                    @if (ViewOf(lead) != Mode)
+                                    {
+                                        <span class="ld-pill" style="background:#ede9fe;color:#5b21b6;font-weight:700;"><Icon Name="@PanelIcon(ViewOf(lead))" Size="10" /> @PanelName(ViewOf(lead))</span>
+                                    }
                                     @if (lead.IsPendingTransfer)
                                     {
                                         <span class="ld-pill ld-transfer"><Icon Name="ArrowRightLeft" Size="10" /> Transfer from @(lead.PendingTransferFromName ?? "Colleague")</span>
@@ -1106,9 +1118,27 @@
             <form @onsubmit="SaveNewLeadAsync" @onsubmit:preventDefault style="padding:20px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
                 @if (!string.IsNullOrEmpty(_newLeadError))
                 {
-                    <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 14px;border-radius:8px;font-size:13px;display:flex;align-items:center;gap:8px;">
-                        <Icon Name="AlertCircle" Size="16" />
-                        <span>@_newLeadError</span>
+                    <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 16px;border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:10px;">
+                        <div style="display:flex;align-items:flex-start;gap:8px;">
+                            <Icon Name="AlertCircle" Size="17" style="flex-shrink:0;margin-top:2px;" />
+                            <span style="line-height:1.45;">@_newLeadError</span>
+                        </div>
+                        @if (_existingLeadConflict is not null)
+                        {
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #fca5a5;">
+                                <button type="button" class="admin-btn admin-btn-small"
+                                        style="background:#dc2626;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(220,38,38,0.3);"
+                                        @onclick="OpenExistingLeadDirectlyAsync">
+                                    <Icon Name="ExternalLink" Size="13" /> Open @_existingLeadConflict.Name Directly ↗
+                                </button>
+                                <button type="button" class="admin-btn admin-btn-small"
+                                        style="background:#fff;border:1px solid #dc2626;color:#dc2626;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"
+                                        disabled="@_newLeadSaving"
+                                        @onclick="SaveAsExistingLeadAsync">
+                                    <Icon Name="FilePlus" Size="13" /> Append Notes & Open Lead
+                                </button>
+                            </div>
+                        }
                     </div>
                 }
 
@@ -1174,7 +1204,14 @@
                     @if (_newLeadForm.SendWhatsAppPush)
                     {
                         <div style="margin-left:24px;background:#fff;border:1px solid #86efac;border-radius:8px;padding:8px 12px;font-size:12px;color:#14532d;line-height:1.4;">
-                            <em>"Hello @(string.IsNullOrWhiteSpace(_newLeadForm.FullName) ? "{CustomerName}" : _newLeadForm.FullName.Trim())! 🌿 Thank you for reaching out to Nura Herbex regarding @(string.IsNullOrWhiteSpace(_newLeadForm.ProductInterest) ? "our herbal wellness products" : _newLeadForm.ProductInterest.Trim()). Our wellness advisor is here to help you. How can we assist you today?"</em>
+                            @if (Project.IsMidFit)
+                            {
+                                <em>"Hello @(string.IsNullOrWhiteSpace(_newLeadForm.FullName) ? "{CustomerName}" : _newLeadForm.FullName.Trim())! 💪 Thank you for reaching out to MidFit regarding @(string.IsNullOrWhiteSpace(_newLeadForm.ProductInterest) ? "our fitness consultation" : _newLeadForm.ProductInterest.Trim()). Our fitness advisor is here to help you. How can we assist you today?"</em>
+                            }
+                            else
+                            {
+                                <em>"Hello @(string.IsNullOrWhiteSpace(_newLeadForm.FullName) ? "{CustomerName}" : _newLeadForm.FullName.Trim())! 🌿 Thank you for reaching out to Nura Herbex regarding @(string.IsNullOrWhiteSpace(_newLeadForm.ProductInterest) ? "our herbal wellness products" : _newLeadForm.ProductInterest.Trim()). Our wellness advisor is here to help you. How can we assist you today?"</em>
+                            }
                         </div>
                     }
                 </div>
@@ -1470,7 +1507,7 @@
         _busy = false;
     }
 
-    private int Total => Mode == "no_answer" ? _counts.GetValueOrDefault(LeadBuckets.NoAnswer) : _counts.Values.Sum();
+    private int Total => !string.IsNullOrWhiteSpace(_query) ? _leads.Count : (Mode == "no_answer" ? _counts.GetValueOrDefault(LeadBuckets.NoAnswer) : _counts.Values.Sum());
 
     private const string LookKey = "nura.leads.newlook";
 
@@ -1536,14 +1573,20 @@
                     new("Waiting on them", "We replied, nothing booked", "#64748b", all.Where(l => !NeedsUs(l) && l.NextFollowUpAt is null).ToList()),
                 ];
             default:
-                return
-                [
+                var cols = new List<BoardColumn>
+                {
                     new("New", "Arrived today or yesterday, awaiting a first reply", Accent(LeadStatuses.New), all.Where(l => BucketOf(l) == LeadBuckets.New).ToList()),
                     new("Older, not opened", "Arrived before yesterday, nobody started", Accent(LeadBuckets.Older), all.Where(l => BucketOf(l) == LeadBuckets.Older).ToList()),
                     new("Follow-up", "Needs a callback", Accent(LeadStatuses.FollowUp), all.Where(l => BucketOf(l) == LeadBuckets.FollowUp).ToList()),
                     new("No answer", "Last call or message unanswered", Accent(LeadBuckets.NoAnswer), all.Where(l => BucketOf(l) == LeadBuckets.NoAnswer).ToList()),
                     new("Not interested", "Closed for now", "#94a3b8", all.Where(l => BucketOf(l) == LeadBuckets.NotInterested).ToList()),
-                ];
+                };
+                var otherPanels = all.Where(l => l.Status == LeadStatuses.Interested || l.IsCustomer).ToList();
+                if (otherPanels.Count > 0)
+                {
+                    cols.Add(new("Hot Leads & Care", "Matching leads from other panels", "#6366f1", otherPanels));
+                }
+                return cols;
         }
     }
 
@@ -1671,6 +1714,8 @@
         StateHasChanged();
     }
 
+    private LeadDto? _existingLeadConflict;
+
     private void OpenNewLeadModal()
     {
         _newLeadForm = new LeadCreateRequest
@@ -1680,6 +1725,7 @@
             SendWhatsAppPush = true,
         };
         _newLeadError = null;
+        _existingLeadConflict = null;
         _showNewLeadModal = true;
     }
 
@@ -1687,21 +1733,34 @@
     {
         _showNewLeadModal = false;
         _newLeadError = null;
+        _existingLeadConflict = null;
     }
 
     private async Task SaveNewLeadAsync()
+    {
+        await ExecuteSaveNewLeadAsync(updateExisting: false);
+    }
+
+    private async Task SaveAsExistingLeadAsync()
+    {
+        await ExecuteSaveNewLeadAsync(updateExisting: true);
+    }
+
+    private async Task ExecuteSaveNewLeadAsync(bool updateExisting)
     {
         if (string.IsNullOrWhiteSpace(_newLeadForm.FullName)) { _newLeadError = "Full name is required."; return; }
         if (string.IsNullOrWhiteSpace(_newLeadForm.Phone)) { _newLeadError = "Phone / WhatsApp number is required."; return; }
 
         _newLeadSaving = true;
         _newLeadError = null;
+        _newLeadForm.UpdateExisting = updateExisting;
         var res = await Api.AdminCreateLeadAsync(_newLeadForm);
         _newLeadSaving = false;
 
         if (res.Success)
         {
             _showNewLeadModal = false;
+            _existingLeadConflict = null;
             _notice = res.Message;
             await LoadAsync(true);
             if (res.Lead is not null)
@@ -1711,7 +1770,19 @@
         }
         else
         {
+            _existingLeadConflict = res.Lead;
             _newLeadError = res.Message ?? "Failed to create lead.";
+        }
+    }
+
+    private async Task OpenExistingLeadDirectlyAsync()
+    {
+        if (_existingLeadConflict is { } ex)
+        {
+            var targetId = ex.Id;
+            _showNewLeadModal = false;
+            _existingLeadConflict = null;
+            await OpenAsync(targetId);
         }
     }
 

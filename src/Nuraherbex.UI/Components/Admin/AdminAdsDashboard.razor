@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject AdminSession AdminAuth
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 @* Ad campaigns: which leads and customers came from Facebook / Instagram Click-to-WhatsApp ads, per campaign and ad. *@
 <div class="ld ad">
@@ -273,13 +274,13 @@
             @* ───────── Tables ───────── *@
             <section class="ad-card ad-table" aria-label="Campaigns">
                 <header><h4>Campaigns</h4><span>Click a campaign to filter the whole page to it. Click a heading to sort.</span></header>
-                <DataTable TItem="AdsCampaignRow" Items="_r.Campaigns" Columns="_campaignCols" Searchable="false" PageSize="10" Title="Ad campaigns" FileName="nura-ad-campaigns"
+                <DataTable TItem="AdsCampaignRow" Items="_r.Campaigns" Columns="_campaignCols" Searchable="false" PageSize="10" Title="Ad campaigns" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-ad-campaigns")"
                            ExportMeta="@ExportMeta" EmptyText="No campaigns for these filters." RowClass="@(c => c.Key == _campaign ? "ad-row-on ad-click" : "ad-click")" OnRowClick="PickCampaignAsync" />
             </section>
 
             <section class="ad-card ad-table" aria-label="Ads">
                 <header><h4>Ads</h4><span>Each ad or post, with its own leads and customers. Click to filter.</span></header>
-                <DataTable TItem="AdsAdRow" Items="_r.Ads" Columns="_adCols" Searchable="false" PageSize="10" Title="Ads" FileName="nura-ads"
+                <DataTable TItem="AdsAdRow" Items="_r.Ads" Columns="_adCols" Searchable="false" PageSize="10" Title="Ads" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-ads")"
                            ExportMeta="@ExportMeta" EmptyText="No ads for these filters." RowClass="@(a => a.Key == _ad ? "ad-row-on ad-click" : "ad-click")" OnRowClick="PickAdAsync" />
             </section>
 
@@ -288,7 +289,7 @@
                     <h4>People from ads</h4>
                     <span>@(_r.PeopleTotal > _r.People.Count ? $"Showing the latest {_r.People.Count:N0} of {_r.PeopleTotal:N0}. Narrow the filters to see the rest." : "Click a person to open their chat.")</span>
                 </header>
-                <DataTable TItem="AdsPersonRow" Items="_r.People" Columns="_peopleCols" Searchable="true" SearchPlaceholder="Search these people" PageSize="25" Title="People from ads" FileName="nura-ad-people"
+                <DataTable TItem="AdsPersonRow" Items="_r.People" Columns="_peopleCols" Searchable="true" SearchPlaceholder="Search these people" PageSize="25" Title="People from ads" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-ad-people")"
                            ExportMeta="@ExportMeta" EmptyText="Nobody matches these filters." RowClass="@(_ => "ad-click")" OnRowClick="OpenPerson" />
             </section>
         }

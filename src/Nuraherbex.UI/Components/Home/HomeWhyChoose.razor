@@ -1,57 +1,101 @@
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <section id="why-nura" class="nhw">
     <div class="nhw-inner">
         <div class="nh-section-head" data-nh-reveal>
-            <span class="nh-eyebrow">THE NURA HERBEX DIFFERENCE</span>
-            <h2 class="nhw-title">Why customers choose <em>Nura Herbex</em></h2>
-            <p class="nhw-sub">Two focused formulas, one standard: honest ingredients, full-size servings and a batch you can verify yourself.</p>
+            <span class="nh-eyebrow">@(Project.IsMidFit ? "THE MIDFIT DIFFERENCE" : "THE NURA HERBEX DIFFERENCE")</span>
+            <h2 class="nhw-title">Why @(Project.IsMidFit ? "members" : "customers") choose <em>@(Project.IsMidFit ? "MidFit" : "Nura Herbex")</em></h2>
+            <p class="nhw-sub">@(Project.IsMidFit ? "Personalized protocols, one standard: dedicated 1-on-1 coach, doctor clinical oversight and daily WhatsApp accountability." : "Two focused formulas, one standard: honest ingredients, full-size servings and a batch you can verify yourself.")</p>
         </div>
 
-        <div class="nhw-matrix" role="table" aria-label="Comparison of STAMIX, GUT 365 and typical supplements" data-nh-reveal>
+        <div class="nhw-matrix" role="table" aria-label="Comparison matrix" data-nh-reveal>
             <div class="nhw-row nhw-top" role="row">
                 <span role="columnheader" class="nhw-corner">Compare</span>
-                <div role="columnheader" class="nhw-prod nhw-stamix">
-                    <img src="_content/Nuraherbex.UI/images/product-2.png" alt="" loading="lazy" />
-                    <strong>STAMIX</strong>
-                    <small>Stamina &amp; vitality</small>
-                    <button type="button" @onclick='() => Nav.NavigateTo("/products/stamix")'>Shop <Icon Name="ArrowRight" Size="13" /></button>
-                </div>
-                <div role="columnheader" class="nhw-prod nhw-gut">
-                    <img src="_content/Nuraherbex.UI/images/product-1.png" alt="" loading="lazy" />
-                    <strong>GUT 365</strong>
-                    <small>Gut &amp; liver enhancement</small>
-                    <button type="button" @onclick='() => Nav.NavigateTo("/catalog/gut-365")'>Shop <Icon Name="ArrowRight" Size="13" /></button>
-                </div>
-                <div role="columnheader" class="nhw-prod nhw-typ">
-                    <span class="nhw-typ-ic"><Icon Name="Package" Size="26" /></span>
-                    <strong>Typical supplements</strong>
-                    <small>Generic shelf products</small>
-                </div>
+                @if (Project.IsMidFit)
+                {
+                    <div role="columnheader" class="nhw-prod nhw-stamix">
+                        <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;box-shadow:0 4px 12px rgba(115,45,189,0.3);">M</div>
+                        <strong>MIDFIT 360</strong>
+                        <small>Fat loss &amp; health</small>
+                        <button type="button" @onclick='() => Nav.NavigateTo("/#consultation")'>Consult <Icon Name="ArrowRight" Size="13" /></button>
+                    </div>
+                    <div role="columnheader" class="nhw-prod nhw-gut">
+                        <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#ea580c,#f97316);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;box-shadow:0 4px 12px rgba(234,88,12,0.3);">M</div>
+                        <strong>HYPERTROPHY</strong>
+                        <small>Muscle &amp; strength</small>
+                        <button type="button" @onclick='() => Nav.NavigateTo("/#consultation")'>Consult <Icon Name="ArrowRight" Size="13" /></button>
+                    </div>
+                    <div role="columnheader" class="nhw-prod nhw-typ">
+                        <span class="nhw-typ-ic"><Icon Name="Smartphone" Size="26" /></span>
+                        <strong>Generic Gym Apps</strong>
+                        <small>Unguided workouts</small>
+                    </div>
+                }
+                else
+                {
+                    <div role="columnheader" class="nhw-prod nhw-stamix">
+                        <img src="_content/Nuraherbex.UI/images/product-2.png" alt="" loading="lazy" />
+                        <strong>STAMIX</strong>
+                        <small>Stamina &amp; vitality</small>
+                        <button type="button" @onclick='() => Nav.NavigateTo("/products/stamix")'>Shop <Icon Name="ArrowRight" Size="13" /></button>
+                    </div>
+                    <div role="columnheader" class="nhw-prod nhw-gut">
+                        <img src="_content/Nuraherbex.UI/images/product-1.png" alt="" loading="lazy" />
+                        <strong>GUT 365</strong>
+                        <small>Gut &amp; liver enhancement</small>
+                        <button type="button" @onclick='() => Nav.NavigateTo("/catalog/gut-365")'>Shop <Icon Name="ArrowRight" Size="13" /></button>
+                    </div>
+                    <div role="columnheader" class="nhw-prod nhw-typ">
+                        <span class="nhw-typ-ic"><Icon Name="Package" Size="26" /></span>
+                        <strong>Typical supplements</strong>
+                        <small>Generic shelf products</small>
+                    </div>
+                }
             </div>
 
-            @foreach (var r in Rows)
+            @foreach (var r in (Project.IsMidFit ? MidFitRows : Rows))
             {
                 <div class="nhw-row" role="row">
                     <span role="rowheader" class="nhw-label"><i><Icon Name="@r.Icon" Size="17" /></i>@r.Label</span>
-                    <span role="cell" class="nhw-cell nhw-stamix" data-label="STAMIX"><WhyMark Ok="@r.Ok" />@r.Stamix</span>
-                    <span role="cell" class="nhw-cell nhw-gut" data-label="GUT 365"><WhyMark Ok="@r.Ok" />@r.Gut</span>
-                    <span role="cell" class="nhw-cell nhw-typ" data-label="Typical"><WhyMark Ok="false" />@r.Typical</span>
+                    <span role="cell" class="nhw-cell nhw-stamix" data-label="@(Project.IsMidFit ? "MIDFIT 360" : "STAMIX")"><WhyMark Ok="@r.Ok" />@r.Stamix</span>
+                    <span role="cell" class="nhw-cell nhw-gut" data-label="@(Project.IsMidFit ? "HYPERTROPHY" : "GUT 365")"><WhyMark Ok="@r.Ok" />@r.Gut</span>
+                    <span role="cell" class="nhw-cell nhw-typ" data-label="@(Project.IsMidFit ? "Gym Apps" : "Typical")"><WhyMark Ok="false" />@r.Typical</span>
                 </div>
             }
         </div>
 
-        <ul class="nhw-trust" data-nh-reveal aria-label="Quality and care commitments">
-            <li><i><Icon Name="Award" Size="22" /></i><div><strong>GMP certified</strong><span>Manufacturing facility</span></div></li>
-            <li><i><Icon Name="Leaf" Size="22" /></i><div><strong>Premium herbs</strong><span>Whole-botanical sourcing</span></div></li>
-            <li><i><Icon Name="FlaskConical" Size="22" /></i><div><strong>Third-party tested</strong><span>Independent quality checks</span></div></li>
-            <li><i><Icon Name="ShieldCheck" Size="22" /></i><div><strong>Safe &amp; reliable</strong><span>Batch-verified every time</span></div></li>
+        <ul class="nhw-trust" data-nh-reveal aria-label="Commitments">
+            @if (Project.IsMidFit)
+            {
+                <li><i><Icon Name="Award" Size="22" /></i><div><strong>Certified Coaches</strong><span>Expert 1-on-1 guidance</span></div></li>
+                <li><i><Icon Name="Activity" Size="22" /></i><div><strong>Doctor Consultation</strong><span>Clinical health reviews</span></div></li>
+                <li><i><Icon Name="MessageSquare" Size="22" /></i><div><strong>WhatsApp Daily</strong><span>Accountability every day</span></div></li>
+                <li><i><Icon Name="ShieldCheck" Size="22" /></i><div><strong>Guaranteed Results</strong><span>12-week transformation</span></div></li>
+            }
+            else
+            {
+                <li><i><Icon Name="Award" Size="22" /></i><div><strong>GMP certified</strong><span>Manufacturing facility</span></div></li>
+                <li><i><Icon Name="Leaf" Size="22" /></i><div><strong>Premium herbs</strong><span>Whole-botanical sourcing</span></div></li>
+                <li><i><Icon Name="FlaskConical" Size="22" /></i><div><strong>Third-party tested</strong><span>Independent quality checks</span></div></li>
+                <li><i><Icon Name="ShieldCheck" Size="22" /></i><div><strong>Safe &amp; reliable</strong><span>Batch-verified every time</span></div></li>
+            }
         </ul>
     </div>
 </section>
 
 @code {
     private sealed record Row(string Icon, string Label, string Stamix, string Gut, string Typical, bool Ok = true);
+
+    private static readonly Row[] MidFitRows =
+    {
+        new("Sparkles", "Focus", "12-Week Fat Loss & Health", "Muscle Hypertrophy & Strength", "Generic unguided workouts"),
+        new("Users", "Coaching", "1-on-1 dedicated coach", "1-on-1 strength coach", "No personal coach"),
+        new("Activity", "Clinical", "Doctor review & assessment", "Doctor clinical oversight", "Zero medical guidance"),
+        new("MessageSquare", "Tracking", "Daily WhatsApp check-in", "Daily form & meal reviews", "No daily accountability"),
+        new("Flame", "Nutrition", "100% custom macro plan", "Clean bulking & high-protein", "Generic automated diet"),
+        new("ShieldCheck", "Results", "Guaranteed 12-week progress", "Measurable strength gains", "High dropout rate"),
+    };
 
     private static readonly Row[] Rows =
     {

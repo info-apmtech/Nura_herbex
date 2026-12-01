@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject BrowserInterop Browser
 @inject AdminSession AdminAuth
+@inject ProjectState Project
 
 <div class="ld wl">
 
@@ -143,7 +144,7 @@
 
         <FilterPanel T="WhatsAppMessageDto" Items="_messages" Defs="_defs" Noun="messages" OnFiltered="OnFiltered" />
 
-        <DataTable TItem="WhatsAppMessageDto" Items="_view" Columns="_cols" Loading="@(_loading && _messages.Count == 0)" Title="WhatsApp message log" FileName="nura-whatsapp-log"
+        <DataTable TItem="WhatsAppMessageDto" Items="_view" Columns="_cols" Loading="@(_loading && _messages.Count == 0)" Title="WhatsApp message log" FileName="@(Project.IsMidFit ? "medfit-whatsapp-log" : "nura-whatsapp-log")"
                    SearchPlaceholder="Quick search" EmptyText="No WhatsApp messages match. Customer messages and your replies will appear here." PageSize="25" OnRowClick="OpenDetail" RowClass="@(_ => "dt-click")" />
     }
     else if (_tab == "send")
@@ -187,7 +188,7 @@
                 <li>Callback URL: <code>@(string.IsNullOrEmpty(_status?.WebhookUrlHint) ? "https://<your-api-host>/api/webhooks/whatsapp" : _status!.WebhookUrlHint)</code>
                     @if (!string.IsNullOrEmpty(_status?.WebhookUrlHint)) { <button type="button" class="wl-copy" @onclick="() => CopyAsync(_status!.WebhookUrlHint!)">@(_copied ? "Copied" : "Copy")</button> }
                 </li>
-                <li>Verify token: the value of <code>WhatsApp:VerifyToken</code> in the API configuration.</li>
+                <li>Verify token: the value of <code>@(Project.IsMidFit ? "MidFit_WhatsApp:VerifyToken" : "WhatsApp:VerifyToken")</code> in the API configuration.</li>
                 <li>Subscribe to the <code>messages</code> field.</li>
             </ol>
         </section>

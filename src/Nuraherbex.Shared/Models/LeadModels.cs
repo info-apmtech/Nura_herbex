@@ -364,6 +364,7 @@ public class LeadCreateRequest
     public bool AutoAssign { get; set; }
     public bool SendWhatsAppPush { get; set; } = true;
     public string? CustomWhatsAppMessage { get; set; }
+    public bool UpdateExisting { get; set; }
 }
 
 public class LeadCreateResponse : ApiResult
@@ -649,45 +650,97 @@ public static class MessageDefaults
     private static MessageTemplateDto Reply(string stage, string title, string body) =>
         new() { Key = "reply-" + Guid.NewGuid().ToString("N")[..8], Group = "reply", Stage = stage, Title = title, Body = body };
 
-    public static List<MessageTemplateDto> Automatic() =>
-    [
-        Auto(MessageKeys.AfterHoursLead, MessageStages.New, "After hours · new and follow-up leads", "A lead writes while nobody is active. No order tracking is offered.",
-            "Hello {name}, thank you for contacting Nura Herbex 🌿\nOur team is away right now (Sunday, holiday or outside working hours). We have received your message and will reply as soon as we are back."),
-        Auto(MessageKeys.AfterHoursInterested, MessageStages.Interested, "After hours · interested leads", "An interested lead writes while nobody is active.",
-            "Hello {name}, thank you for your interest in Nura Herbex 🌿\nOur team is away right now (Sunday, holiday or outside working hours). Your message is saved and your advisor will reply first thing when we are back, with everything you need to place your order."),
-        Auto(MessageKeys.AfterHoursCustomerOpen, MessageStages.Customer, "After hours · customer with an order on its way", "A customer writes while nobody is active and an order is not delivered yet. Offers order tracking.",
-            "Hello {name}, thank you for being a Nura Herbex customer 🌿\nOur care team is away right now (Sunday, holiday or outside working hours) and will reply as soon as we are back.\nTo check your order {order} right now, send *track* and we will share its latest status."),
-        Auto(MessageKeys.AfterHoursCustomer, MessageStages.Customer, "After hours · customer, all orders delivered", "A customer writes while nobody is active and every order is delivered.",
-            "Hello {name}, thank you for being a Nura Herbex customer 🌿\nOur care team is away right now (Sunday, holiday or outside working hours). We have received your message and will reply as soon as we are back."),
-        Auto(MessageKeys.GreetingLead, MessageStages.New, "Greeting · leads", "A lead says hi, or asks to track an order they do not have.",
-            "Hello {name}, welcome to Nura Herbex 🌿\nThank you for reaching out. A member of our team will be with you shortly to help."),
-        Auto(MessageKeys.GreetingCustomerOpen, MessageStages.Customer, "Greeting · customer with an order on its way", "A customer says hi while an order is not delivered yet.",
-            "Hello {name}, welcome back to Nura Herbex 🌿\nYour order {order} is on its way to you. Send *track* any time for its latest status, or tell us how we can help."),
-        Auto(MessageKeys.GreetingCustomer, MessageStages.Customer, "Greeting · customer, all orders delivered", "A customer says hi and every order is delivered.",
-            "Hello {name}, welcome back to Nura Herbex 🌿\nThank you for being our customer. Tell us how we can help and our care team will reply shortly."),
-        Auto(MessageKeys.Delivered, MessageStages.Customer, "Track request after delivery", "A customer asks to track but the order is already delivered.",
-            "Hello {name}, your order {order} has been delivered 🌿\nIf anything is not right, reply here and our care team will help you."),
-        Auto(MessageKeys.Welcome, MessageStages.Customer, "Welcome as a customer", "Sent once, right after the first paid order. Outside the 24-hour window it goes as the approved WhatsApp template.",
-            "Hello {name}, thank you for your order {order} with Nura Herbex 🌿\nI am {agent} from our customer care team and I will look after you from here. Message us on this number any time for order updates or help with your product."),
-    ];
+    public static List<MessageTemplateDto> Automatic(string? projectName = null)
+    {
+        if (ProjectConfig.IsMidFit(projectName))
+        {
+            return
+            [
+                Auto(MessageKeys.AfterHoursLead, MessageStages.New, "After hours · new and follow-up leads", "A lead writes while nobody is active. No order tracking is offered.",
+                    "Hello {name}, thank you for contacting MidFit 💪\nOur team is away right now (Sunday, holiday or outside working hours). We have received your message and our fitness advisor will reply as soon as we are back."),
+                Auto(MessageKeys.AfterHoursInterested, MessageStages.Interested, "After hours · interested leads", "An interested lead writes while nobody is active.",
+                    "Hello {name}, thank you for your interest in MidFit 💪\nOur team is away right now (Sunday, holiday or outside working hours). Your message is saved and your fitness advisor will reply first thing when we are back, with everything you need for your plan."),
+                Auto(MessageKeys.AfterHoursCustomerOpen, MessageStages.Customer, "After hours · customer with an order on its way", "A customer writes while nobody is active and an order is not delivered yet. Offers order tracking.",
+                    "Hello {name}, thank you for being a MidFit member 💪\nOur care team is away right now (Sunday, holiday or outside working hours) and will reply as soon as we are back.\nTo check your order {order} right now, send *track* and we will share its latest status."),
+                Auto(MessageKeys.AfterHoursCustomer, MessageStages.Customer, "After hours · customer, all orders delivered", "A customer writes while nobody is active and every order is delivered.",
+                    "Hello {name}, thank you for being a MidFit member 💪\nOur care team is away right now (Sunday, holiday or outside working hours). We have received your message and will reply as soon as we are back."),
+                Auto(MessageKeys.GreetingLead, MessageStages.New, "Greeting · leads", "A lead says hi, or asks to track an order they do not have.",
+                    "Hello {name}, welcome to MidFit 💪\nThank you for reaching out. A fitness advisor from our team will be with you shortly to help."),
+                Auto(MessageKeys.GreetingCustomerOpen, MessageStages.Customer, "Greeting · customer with an order on its way", "A customer says hi while an order is not delivered yet.",
+                    "Hello {name}, welcome back to MidFit 💪\nYour order {order} is on its way to you. Send *track* any time for its latest status, or tell us how we can help."),
+                Auto(MessageKeys.GreetingCustomer, MessageStages.Customer, "Greeting · customer, all orders delivered", "A customer says hi and every order is delivered.",
+                    "Hello {name}, welcome back to MidFit 💪\nThank you for being our member. Tell us how we can help and our care team will reply shortly."),
+                Auto(MessageKeys.Delivered, MessageStages.Customer, "Track request after delivery", "A customer asks to track but the order is already delivered.",
+                    "Hello {name}, your order {order} has been delivered 💪\nIf anything is not right, reply here and our care team will help you."),
+                Auto(MessageKeys.Welcome, MessageStages.Customer, "Welcome as a customer", "Sent once, right after the first paid order. Outside the 24-hour window it goes as the approved WhatsApp template.",
+                    "Hello {name}, thank you for joining MidFit 💪\nI am {agent} from our fitness care team and I will look after you from here. Message us on this number any time for updates or help with your fitness program."),
+            ];
+        }
 
-    public static List<MessageTemplateDto> Replies() =>
-    [
-        Reply(MessageStages.New, "First reply", "Hello {name}, thank you for contacting Nura Herbex 🌿 I am {agent}. How can I help you today?"),
-        Reply(MessageStages.New, "Share product details", "Hi {name}, Stamix is a herbal wellness powder made with traditional ingredients and tested in a lab for every batch. Would you like me to share the benefits, how to use it and the price?"),
-        Reply(MessageStages.New, "Ask for a good time to call", "Hi {name}, may I call you to understand what you need and suggest the right pack? Please tell me a time that suits you."),
-        Reply(MessageStages.Interested, "Pack options and price", "Hi {name}, happy to help you choose. Shall I share our pack options with the price and the current offer?"),
-        Reply(MessageStages.Interested, "How to order", "Hi {name}, ordering is easy: tell me the pack you would like and your delivery address and I will create the order. You can pay online or choose cash on delivery."),
-        Reply(MessageStages.Interested, "Gentle nudge", "Hi {name}, just checking whether you had any questions about Stamix. I am glad to help you decide and place your order whenever you are ready."),
-        Reply(MessageStages.FollowUp, "Friendly reminder", "Hi {name}, following up on our earlier chat about Stamix. Would you like to go ahead, or is there anything I can clarify?"),
-        Reply(MessageStages.FollowUp, "Last check-in", "Hi {name}, I do not want to disturb you, so this is my last note. If you would like to try Stamix later, just reply here and I will help you."),
-        Reply(MessageStages.NotInterested, "Polite close", "Thank you for your time, {name}. If you ever want to know more about Nura Herbex, message us here any time. Wishing you good health 🌿"),
-        Reply(MessageStages.Customer, "Thank you for your order", "Hi {name}, thank you for ordering from Nura Herbex 🌿 Your order {order} is confirmed and I will keep you updated until it reaches you."),
-        Reply(MessageStages.Customer, "How to use", "Hi {name}, for the best results take Stamix as printed on the pack, at the same time each day. Reply here if you need help with the routine."),
-        Reply(MessageStages.Customer, "Ask for feedback", "Hi {name}, how are you finding Stamix? Your feedback helps us look after you better. Reply here any time."),
-        Reply(MessageStages.Customer, "Reorder reminder", "Hi {name}, your pack will be finishing soon. Would you like me to arrange your next order?"),
-        Reply(MessageStages.Customer, "Apology for a problem", "Hi {name}, I am sorry for the trouble with your order {order}. I am looking into it right now and will update you shortly."),
-    ];
+        return
+        [
+            Auto(MessageKeys.AfterHoursLead, MessageStages.New, "After hours · new and follow-up leads", "A lead writes while nobody is active. No order tracking is offered.",
+                "Hello {name}, thank you for contacting Nura Herbex 🌿\nOur team is away right now (Sunday, holiday or outside working hours). We have received your message and will reply as soon as we are back."),
+            Auto(MessageKeys.AfterHoursInterested, MessageStages.Interested, "After hours · interested leads", "An interested lead writes while nobody is active.",
+                "Hello {name}, thank you for your interest in Nura Herbex 🌿\nOur team is away right now (Sunday, holiday or outside working hours). Your message is saved and your advisor will reply first thing when we are back, with everything you need to place your order."),
+            Auto(MessageKeys.AfterHoursCustomerOpen, MessageStages.Customer, "After hours · customer with an order on its way", "A customer writes while nobody is active and an order is not delivered yet. Offers order tracking.",
+                "Hello {name}, thank you for being a Nura Herbex customer 🌿\nOur care team is away right now (Sunday, holiday or outside working hours) and will reply as soon as we are back.\nTo check your order {order} right now, send *track* and we will share its latest status."),
+            Auto(MessageKeys.AfterHoursCustomer, MessageStages.Customer, "After hours · customer, all orders delivered", "A customer writes while nobody is active and every order is delivered.",
+                "Hello {name}, thank you for being a Nura Herbex customer 🌿\nOur care team is away right now (Sunday, holiday or outside working hours). We have received your message and will reply as soon as we are back."),
+            Auto(MessageKeys.GreetingLead, MessageStages.New, "Greeting · leads", "A lead says hi, or asks to track an order they do not have.",
+                "Hello {name}, welcome to Nura Herbex 🌿\nThank you for reaching out. A member of our team will be with you shortly to help."),
+            Auto(MessageKeys.GreetingCustomerOpen, MessageStages.Customer, "Greeting · customer with an order on its way", "A customer says hi while an order is not delivered yet.",
+                "Hello {name}, welcome back to Nura Herbex 🌿\nYour order {order} is on its way to you. Send *track* any time for its latest status, or tell us how we can help."),
+            Auto(MessageKeys.GreetingCustomer, MessageStages.Customer, "Greeting · customer, all orders delivered", "A customer says hi and every order is delivered.",
+                "Hello {name}, welcome back to Nura Herbex 🌿\nThank you for being our customer. Tell us how we can help and our care team will reply shortly."),
+            Auto(MessageKeys.Delivered, MessageStages.Customer, "Track request after delivery", "A customer asks to track but the order is already delivered.",
+                "Hello {name}, your order {order} has been delivered 🌿\nIf anything is not right, reply here and our care team will help you."),
+            Auto(MessageKeys.Welcome, MessageStages.Customer, "Welcome as a customer", "Sent once, right after the first paid order. Outside the 24-hour window it goes as the approved WhatsApp template.",
+                "Hello {name}, thank you for your order {order} with Nura Herbex 🌿\nI am {agent} from our customer care team and I will look after you from here. Message us on this number any time for order updates or help with your product."),
+        ];
+    }
+
+    public static List<MessageTemplateDto> Replies(string? projectName = null)
+    {
+        if (ProjectConfig.IsMidFit(projectName))
+        {
+            return
+            [
+                Reply(MessageStages.New, "First reply", "Hello {name}, thank you for contacting MidFit 💪 I am {agent}. How can I help you today?"),
+                Reply(MessageStages.New, "Share fitness details", "Hi {name}, MidFit provides customized workout routines, diet plans, and certified coach support. Would you like me to share our programs and pricing?"),
+                Reply(MessageStages.New, "Ask for a good time to call", "Hi {name}, may I call you to understand your fitness goals and suggest the right plan? Please tell me a time that suits you."),
+                Reply(MessageStages.Interested, "Membership & programs", "Hi {name}, happy to help you choose. Shall I share our workout plans with the pricing and current special offer?"),
+                Reply(MessageStages.Interested, "How to start", "Hi {name}, starting is easy: tell me which membership you would like and your preferred session time, and I will set up your profile."),
+                Reply(MessageStages.Interested, "Gentle nudge", "Hi {name}, just checking whether you had any questions about MidFit. I am glad to help you get started whenever you are ready."),
+                Reply(MessageStages.FollowUp, "Friendly reminder", "Hi {name}, following up on our earlier chat about MidFit. Would you like to go ahead with your fitness plan?"),
+                Reply(MessageStages.FollowUp, "Last check-in", "Hi {name}, I do not want to disturb you, so this is my last note. If you would like to explore MidFit later, just reply here and I will help you."),
+                Reply(MessageStages.NotInterested, "Polite close", "Thank you for your time, {name}. If you ever want to know more about MidFit, message us here any time. Wishing you great fitness 💪"),
+                Reply(MessageStages.Customer, "Welcome to MidFit", "Hi {name}, welcome to MidFit 💪 I am {agent} and I will assist you throughout your fitness journey."),
+                Reply(MessageStages.Customer, "Workout routine", "Hi {name}, for the best results follow your customized workout plan consistently. Reply here if you need any guidance."),
+                Reply(MessageStages.Customer, "Ask for feedback", "Hi {name}, how are your workout sessions going? Your feedback helps us support you better. Reply here any time."),
+                Reply(MessageStages.Customer, "Renewal reminder", "Hi {name}, your membership plan is up for renewal soon. Would you like me to arrange your renewal?"),
+                Reply(MessageStages.Customer, "Apology for a problem", "Hi {name}, I am sorry for the issue you experienced. I am looking into it right now and will update you shortly."),
+            ];
+        }
+
+        return
+        [
+            Reply(MessageStages.New, "First reply", "Hello {name}, thank you for contacting Nura Herbex 🌿 I am {agent}. How can I help you today?"),
+            Reply(MessageStages.New, "Share product details", "Hi {name}, Stamix is a herbal wellness powder made with traditional ingredients and tested in a lab for every batch. Would you like me to share the benefits, how to use it and the price?"),
+            Reply(MessageStages.New, "Ask for a good time to call", "Hi {name}, may I call you to understand what you need and suggest the right pack? Please tell me a time that suits you."),
+            Reply(MessageStages.Interested, "Pack options and price", "Hi {name}, happy to help you choose. Shall I share our pack options with the price and the current offer?"),
+            Reply(MessageStages.Interested, "How to order", "Hi {name}, ordering is easy: tell me the pack you would like and your delivery address and I will create the order. You can pay online or choose cash on delivery."),
+            Reply(MessageStages.Interested, "Gentle nudge", "Hi {name}, just checking whether you had any questions about Stamix. I am glad to help you decide and place your order whenever you are ready."),
+            Reply(MessageStages.FollowUp, "Friendly reminder", "Hi {name}, following up on our earlier chat about Stamix. Would you like to go ahead, or is there anything I can clarify?"),
+            Reply(MessageStages.FollowUp, "Last check-in", "Hi {name}, I do not want to disturb you, so this is my last note. If you would like to try Stamix later, just reply here and I will help you."),
+            Reply(MessageStages.NotInterested, "Polite close", "Thank you for your time, {name}. If you ever want to know more about Nura Herbex, message us here any time. Wishing you good health 🌿"),
+            Reply(MessageStages.Customer, "Thank you for your order", "Hi {name}, thank you for ordering from Nura Herbex 🌿 Your order {order} is confirmed and I will keep you updated until it reaches you."),
+            Reply(MessageStages.Customer, "How to use", "Hi {name}, for the best results take Stamix as printed on the pack, at the same time each day. Reply here if you need help with the routine."),
+            Reply(MessageStages.Customer, "Ask for feedback", "Hi {name}, how are you finding Stamix? Your feedback helps us look after you better. Reply here any time."),
+            Reply(MessageStages.Customer, "Reorder reminder", "Hi {name}, your pack will be finishing soon. Would you like me to arrange your next order?"),
+            Reply(MessageStages.Customer, "Apology for a problem", "Hi {name}, I am sorry for the trouble with your order {order}. I am looking into it right now and will update you shortly."),
+        ];
+    }
 
     public static string Fill(string body, string? name, string? agent = null, string? order = null)
     {

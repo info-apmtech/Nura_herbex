@@ -9,10 +9,11 @@ namespace Nuraherbex.Api.Services;
 /// The message library: automatic replies (after hours, greetings, delivered, customer welcome) and ready-made replies per stage.
 /// Stored as one JSON setting. Automatic messages always exist (missing ones are filled from the defaults); only their text and on/off can change.
 /// </summary>
-public class MessageTemplateService(NuraDbContext db)
+public class MessageTemplateService(NuraDbContext db, IConfiguration? config = null)
 {
     private const string Key = "messages.library", LegacyAfterHoursKey = "leads.afterhours";
     private const int MaxBody = 1000, MaxReplies = 60;
+    private string? ProjectName => config?["ProjectName"];
 
     private sealed class Legacy { public bool Enabled { get; set; } = true; public string? Message { get; set; } }
 
@@ -29,7 +30,7 @@ public class MessageTemplateService(NuraDbContext db)
         if (saved is null)
         {
             // First use: start from the defaults, keeping what the company set for the old single after-hours message.
-            saved = new MessageTemplatesSettings { Items = [.. MessageDefaults.Automatic(), .. MessageDefaults.Replies()] };
+            saved = new MessageTemplatesSettings { Items = [.. MessageDefaults.Automatic(ProjectName), .. MessageDefaults.Replies(ProjectName)] };
             var old = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == LegacyAfterHoursKey);
             if (old is not null)
             {
@@ -50,7 +51,7 @@ public class MessageTemplateService(NuraDbContext db)
         }
 
         // Make sure every automatic message is there and carries its fixed labels.
-        var defaults = MessageDefaults.Automatic();
+        var defaults = MessageDefaults.Automatic(ProjectName);
         foreach (var d in defaults)
         {
             var have = saved.Items.FirstOrDefault(i => i.Key == d.Key);
@@ -65,7 +66,7 @@ public class MessageTemplateService(NuraDbContext db)
     /// <summary>Returns an error message, or null when saved.</summary>
     public async Task<string?> SaveAsync(MessageTemplatesSettings r)
     {
-        var defaults = MessageDefaults.Automatic();
+        var defaults = MessageDefaults.Automatic(ProjectName);
         var items = new List<MessageTemplateDto>();
 
         foreach (var d in defaults)

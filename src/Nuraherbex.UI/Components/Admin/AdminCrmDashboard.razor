@@ -2,6 +2,7 @@
 @inject ApiClient Api
 @inject AdminSession AdminAuth
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <div class="ld sd">
     <header class="sd-head">
@@ -119,14 +120,14 @@
 
         <section class="sd-card sd-table" aria-label="Lead sources">
             <header><h4>Where leads come from</h4><span>Sorted by volume. Click a heading to re-sort, or export the table.</span></header>
-            <DataTable TItem="CrmSourceRow" Items="_r.BySource" Columns="_sourceCols" Searchable="false" PageSize="10" Title="Lead sources" FileName="nura-lead-sources" EmptyText="No leads in this period yet." />
+            <DataTable TItem="CrmSourceRow" Items="_r.BySource" Columns="_sourceCols" Searchable="false" PageSize="10" Title="Lead sources" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-lead-sources")" EmptyText="No leads in this period yet." />
         </section>
 
         @if (AdminAuth.CanAll("crm"))
         {
             <section class="sd-card sd-table" aria-label="Team performance">
                 <header><h4>Team performance</h4><span>Leads owned, customers won, sales and reply speed per person.</span></header>
-                <DataTable TItem="CrmEmployeeRow" Items="_r.ByEmployee" Columns="_teamCols" Searchable="false" PageSize="10" Title="Team performance" FileName="nura-team-performance" EmptyText="No employees yet. Add your sales team in the Team tab." />
+                <DataTable TItem="CrmEmployeeRow" Items="_r.ByEmployee" Columns="_teamCols" Searchable="false" PageSize="10" Title="Team performance" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-team-performance")" EmptyText="No employees yet. Add your sales team in the Team tab." />
             </section>
         }
     }

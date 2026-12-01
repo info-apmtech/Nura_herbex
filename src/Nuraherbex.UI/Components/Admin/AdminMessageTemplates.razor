@@ -1,5 +1,6 @@
 @inject ApiClient Api
 @inject BrowserInterop Browser
+@inject ProjectState Project
 
 @* Automatic messages and ready-made replies, one set for every stage of a person: new, interested, follow-up, not interested and customer. *@
 <div class="ld em mt">
@@ -69,8 +70,8 @@
                 <div>
                     <strong>Welcome message and WhatsApp's 24-hour rule</strong>
                     <p>The welcome goes out once, right after the first paid order. Inside the 24-hour window it is sent as the text above. Outside it, WhatsApp only allows an approved template: submit this in Meta Business (category <em>Utility</em>, language English) and put its name in <code>WhatsApp:CustomerWelcomeTemplate</code> in the server settings.</p>
-                    <pre class="mt-code">Hello {{1}}, thank you for your order {{2}} with Nura Herbex 🌿
-I am {{3}} from our customer care team and I will look after you from here. Message us on this number any time for order updates or help with your product.</pre>
+                    <pre class="mt-code">Hello {{1}}, thank you for your order {{2}} with @Project.BrandName @(Project.IsMidFit ? "💪" : "🌿")
+I am {{3}} from our customer care team and I will look after you from here. Message us on this number any time for order updates or help with your @(Project.IsMidFit ? "plan" : "product").</pre>
                 </div>
             </div>
         </section>
@@ -183,7 +184,7 @@ I am {{3}} from our customer care team and I will look after you from here. Mess
 
     private void ResetAuto(MessageTemplateDto item)
     {
-        var std = MessageDefaults.Automatic().FirstOrDefault(d => d.Key == item.Key);
+        var std = MessageDefaults.Automatic(Project.ProjectName).FirstOrDefault(d => d.Key == item.Key);
         if (std is null) return;
         item.Body = std.Body; _dirty = true;
     }

@@ -46,11 +46,35 @@
 <body>
     <div id="app">
         <div class="nura-splash">
-            <img src="icon-192.png" alt="Nura Herbex" width="96" height="96" style="border-radius:20px" />
-            <span>Nura Herbex</span>
-            <div class="bar"></div>
+            <img id="splash-logo" src="icon-192.png" alt="Nura Herbex" width="96" height="96" style="border-radius:20px" />
+            <div id="splash-midfit-symbol" style="display:none;width:80px;height:80px;border-radius:22px;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:42px;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(234,88,12,0.35);letter-spacing:-1px;">M</div>
+            <span id="splash-title">Nura Herbex</span>
+            <div class="bar" id="splash-bar"></div>
         </div>
     </div>
+    <script>
+        (function () {
+            try {
+                var host = (window.location.hostname || '').toLowerCase();
+                if (host.indexOf('medfit') !== -1) {
+                    document.title = "MidFit — Fitness & Wellness Workspace";
+                    var logo = document.getElementById('splash-logo');
+                    var symbol = document.getElementById('splash-midfit-symbol');
+                    var title = document.getElementById('splash-title');
+                    var bar = document.getElementById('splash-bar');
+                    if (logo) logo.style.display = 'none';
+                    if (symbol) symbol.style.display = 'inline-flex';
+                    if (title) {
+                        title.textContent = 'MidFit';
+                        title.style.color = '#fed7aa';
+                    }
+                    if (bar) {
+                        bar.style.background = 'rgba(234, 88, 12, 0.25)';
+                    }
+                }
+            } catch (e) { }
+        })();
+    </script>
 
     <div id="blazor-error-ui">
         An unhandled error has occurred.

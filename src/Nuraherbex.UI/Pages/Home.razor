@@ -1,8 +1,10 @@
 @page "/"
 @using Nuraherbex.UI.Components.Home
 @inject BrowserInterop Browser
+@inject ProjectState Project
+@inject NavigationManager Nav
 
-<PageTitle>Nura Herbex — Better Digestion, Brighter Living | Ayurvedic Wellness</PageTitle>
+<PageTitle>@(Project.IsMidFit ? "MidFit — Fitness & Wellness Workspace | Elite Transformation Programs" : "Nura Herbex — Better Digestion, Brighter Living | Ayurvedic Wellness")</PageTitle>
 
 <div class="nh-storefront">
     <MobileSection Id="home.announce"><HomeAnnouncementBar /></MobileSection>
@@ -26,6 +28,9 @@
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await Browser.SetMetaAsync(RouteMeta.Home);
+        if (firstRender)
+        {
+            await Browser.SetMetaAsync(RouteMeta.HomeFor(Project));
+        }
     }
 }

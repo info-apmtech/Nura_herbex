@@ -83,6 +83,7 @@ public static class LucideIcons
         ["Truck"] = @"<path d=""M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2""></path><path d=""M15 18H9""></path><path d=""M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14""></path><circle cx=""17"" cy=""18"" r=""2""></circle><circle cx=""7"" cy=""18"" r=""2""></circle>",
         ["Upload"] = @"<path d=""M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4""></path><polyline points=""17 8 12 3 7 8""></polyline><line x1=""12"" x2=""12"" y1=""3"" y2=""15""></line>",
         ["User"] = @"<path d=""M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2""></path><circle cx=""12"" cy=""7"" r=""4""></circle>",
+        ["UserCheck"] = @"<path d=""M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2""></path><circle cx=""9"" cy=""7"" r=""4""></circle><polyline points=""16 11 18 13 22 9""></polyline>",
         ["Users"] = @"<path d=""M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2""></path><circle cx=""9"" cy=""7"" r=""4""></circle><path d=""M22 21v-2a4 4 0 0 0-3-3.87""></path><path d=""M16 3.13a4 4 0 0 1 0 7.75""></path>",
         ["X"] = @"<path d=""M18 6 6 18""></path><path d=""m6 6 12 12""></path>",
         ["Youtube"] = @"<path d=""M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17""></path><path d=""m10 15 5-3-5-3z""></path>",

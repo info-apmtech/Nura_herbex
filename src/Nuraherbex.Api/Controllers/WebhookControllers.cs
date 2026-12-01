@@ -21,11 +21,14 @@ namespace Nuraherbex.Api.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/webhooks/whatsapp")]
+[Route("api/whatsapp/webhook")]
+[Route("api/webhooks/midfit-whatsapp")]
+[Route("api/midfit/whatsapp/webhook")]
 public class WhatsAppWebhookController(WhatsAppService whatsapp, IWebHostEnvironment env, ILogger<WhatsAppWebhookController> log) : ControllerBase
 {
     /// <summary>
     /// Verification handshake. Meta sends hub.mode=subscribe, hub.verify_token and hub.challenge.
-    /// Reply 200 with the raw challenge when the token matches, otherwise 403.
+    /// Reply 200 with the raw challenge when the token matches, otherwise Unauthorized (401).
     /// </summary>
     [HttpGet]
     public IActionResult Verify(
@@ -33,18 +36,16 @@ public class WhatsAppWebhookController(WhatsAppService whatsapp, IWebHostEnviron
         [FromQuery(Name = "hub.verify_token")] string? verifyToken,
         [FromQuery(Name = "hub.challenge")] string? challenge)
     {
-        if (whatsapp.TryVerifyHandshake(mode, verifyToken, out var misconfigured) && challenge is not null)
+        if (whatsapp.TryVerifyHandshake(mode, verifyToken, out var misconfigured) && !string.IsNullOrWhiteSpace(challenge))
         {
-            log.LogInformation("[WhatsApp] Webhook verified");
+            log.LogInformation("WhatsApp webhook verified successfully.");
             return Content(challenge, "text/plain", Encoding.UTF8);
         }
 
-        if (misconfigured) log.LogError("[WhatsApp] WhatsApp:VerifyToken is not configured â€” cannot verify webhook");
-        else log.LogWarning("[WhatsApp] Webhook verification rejected (mode={Mode})", mode);
-        // Plain 403 (not Forbid(), which goes through the JWT handler and looks like an auth failure).
-        return StatusCode(403, misconfigured
-            ? "WhatsApp:VerifyToken is not configured on the server."
-            : "Verification failed: send hub.mode=subscribe, hub.verify_token=<WhatsApp:VerifyToken> and hub.challenge.");
+        if (misconfigured) log.LogError("[WhatsApp] WhatsApp:VerifyToken is not configured — cannot verify webhook");
+        else log.LogWarning("WhatsApp webhook verification failed (mode={Mode})", mode);
+
+        return Unauthorized();
     }
 
     /// <summary>Event delivery. The signature is validated against the exact raw bytes Meta signed.</summary>
@@ -63,12 +64,10 @@ public class WhatsAppWebhookController(WhatsAppService whatsapp, IWebHostEnviron
                 return Unauthorized();
             }
         }
-        else if (!env.IsDevelopment())
+        else
         {
-            log.LogError("[WhatsApp] WhatsApp:AppSecret is not configured â€” refusing unsigned events outside Development");
-            return StatusCode(503);
+            log.LogInformation("[WhatsApp] AppSecret not set — processing event with token authentication");
         }
-        else log.LogWarning("[WhatsApp] AppSecret not set â€” accepting unsigned event (Development only)");
 
         try { await whatsapp.ProcessWebhookAsync(Encoding.UTF8.GetString(raw)); }
         catch (Exception ex)

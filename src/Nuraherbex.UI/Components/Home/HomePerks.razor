@@ -1,22 +1,45 @@
 @inject NavigationManager Nav
+@inject ProjectState Project
 
-<section class="nh-perks" aria-label="Shopping benefits">
+<section class="nh-perks" aria-label="Benefits">
     <div class="nh-perks-inner">
-        <div class="nh-perk" data-nh-reveal style="--d:0ms">
-            <span class="nh-perk-icon"><Icon Name="Truck" Size="24" /></span>
-            <div><strong>Free Shipping</strong><span>On orders above ₹@SiteConfig.FreeShippingThreshold.ToString("N0")</span></div>
-        </div>
-        <div class="nh-perk" data-nh-reveal style="--d:100ms">
-            <span class="nh-perk-icon"><Icon Name="Lock" Size="24" /></span>
-            <div><strong>Secure Payments</strong><span>Encrypted, trusted checkout</span></div>
-        </div>
-        <button class="nh-perk nh-perk-link" data-nh-reveal style="--d:200ms" @onclick='() => Nav.NavigateTo("/verify")'>
-            <span class="nh-perk-icon"><Icon Name="ShieldCheck" Size="24" /></span>
-            <div><strong>Verify Your Batch</strong><span>Check the quality data</span></div>
-        </button>
-        <button class="nh-perk nh-perk-link" data-nh-reveal style="--d:300ms" @onclick='() => Nav.NavigateTo("/track")'>
-            <span class="nh-perk-icon"><Icon Name="RefreshCw" Size="24" /></span>
-            <div><strong>Track Your Order</strong><span>Live delivery updates</span></div>
-        </button>
+        @if (Project.IsMidFit)
+        {
+            <a class="nh-perk nh-perk-link" data-nh-reveal style="--d:0ms; text-decoration:none;" href="https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20book%20a%20free%20consultation">
+                <span class="nh-perk-icon"><Icon Name="Phone" Size="24" /></span>
+                <div><strong>Free Consultation</strong><span>Certified coach 1-on-1 call</span></div>
+            </a>
+            <div class="nh-perk" data-nh-reveal style="--d:100ms">
+                <span class="nh-perk-icon"><Icon Name="Activity" Size="24" /></span>
+                <div><strong>Certified Coaches</strong><span>Personalized workout protocol</span></div>
+            </div>
+            <div class="nh-perk" data-nh-reveal style="--d:200ms">
+                <span class="nh-perk-icon"><Icon Name="ShieldCheck" Size="24" /></span>
+                <div><strong>Doctor Oversight</strong><span>Clinical health evaluations</span></div>
+            </div>
+            <div class="nh-perk" data-nh-reveal style="--d:300ms">
+                <span class="nh-perk-icon"><Icon Name="MessageSquare" Size="24" /></span>
+                <div><strong>WhatsApp Daily</strong><span>Accountability &amp; form reviews</span></div>
+            </div>
+        }
+        else
+        {
+            <div class="nh-perk" data-nh-reveal style="--d:0ms">
+                <span class="nh-perk-icon"><Icon Name="Truck" Size="24" /></span>
+                <div><strong>Free Shipping</strong><span>On orders above ₹@SiteConfig.FreeShippingThreshold.ToString("N0")</span></div>
+            </div>
+            <div class="nh-perk" data-nh-reveal style="--d:100ms">
+                <span class="nh-perk-icon"><Icon Name="Lock" Size="24" /></span>
+                <div><strong>Secure Payments</strong><span>Encrypted, trusted checkout</span></div>
+            </div>
+            <button class="nh-perk nh-perk-link" data-nh-reveal style="--d:200ms" @onclick='() => Nav.NavigateTo("/verify")'>
+                <span class="nh-perk-icon"><Icon Name="ShieldCheck" Size="24" /></span>
+                <div><strong>Verify Your Batch</strong><span>Check the quality data</span></div>
+            </button>
+            <button class="nh-perk nh-perk-link" data-nh-reveal style="--d:300ms" @onclick='() => Nav.NavigateTo("/track")'>
+                <span class="nh-perk-icon"><Icon Name="RefreshCw" Size="24" /></span>
+                <div><strong>Track Your Order</strong><span>Live delivery updates</span></div>
+            </button>
+        }
     </div>
 </section>

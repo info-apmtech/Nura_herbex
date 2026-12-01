@@ -1,6 +1,7 @@
 @inject ApiClient Api
 @inject AdminSession AdminAuth
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <div class="ld tk">
     <div class="em-head">
@@ -8,7 +9,7 @@
             <h3>Tasks</h3>
             <p>@(AdminAuth.CanAll("tasks") ? "Every task across the team: who owns it, what is late and what is done." : "Your tasks.")</p>
         </div>
-        <div class="em-head-actions"><ExportButton Title="Tasks" FileName="nura-tasks" Columns="@(new[] { "Task", "Department", "Assigned to", "Created by", "Priority", "Status", "Due", "Late", "Created", "Completed", "Repeat", "Latest comment" })" Rows="ExportRows" Disabled="@(_items.Count == 0)" /><button type="button" class="ld-btn primary" @onclick="StartCreate"><Icon Name="Plus" Size="14" /> New task</button></div>
+        <div class="em-head-actions"><ExportButton Title="Tasks" FileName="@(Project.IsMidFit ? "medfit-tasks" : "nura-tasks")" Columns="@(new[] { "Task", "Department", "Assigned to", "Created by", "Priority", "Status", "Due", "Late", "Created", "Completed", "Repeat", "Latest comment" })" Rows="ExportRows" Disabled="@(_items.Count == 0)" /><button type="button" class="ld-btn primary" @onclick="StartCreate"><Icon Name="Plus" Size="14" /> New task</button></div>
     </div>
 
     <details class="tk-help">

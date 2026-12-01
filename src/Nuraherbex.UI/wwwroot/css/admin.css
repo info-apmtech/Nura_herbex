@@ -876,3 +876,43 @@ body:has(.admin-theme)::-webkit-scrollbar,
   color: #ea580c;
 }
 
+.theme-midfit .al-story {
+  background: radial-gradient(circle at 10% 20%, #1e293b 0%, #0f172a 90%) !important;
+}
+.theme-midfit .al-pitch h1 em {
+  color: #fb923c !important;
+}
+.theme-midfit .al-pitch .al-eyebrow,
+.theme-midfit .al-brand small {
+  color: #fdba74 !important;
+}
+.theme-midfit .al-points li:hover {
+  border-color: rgba(249, 115, 22, 0.5) !important;
+}
+.theme-midfit .al-points li > span {
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+}
+.theme-midfit .al-lock {
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+  box-shadow: 0 14px 28px rgba(234, 88, 12, 0.32) !important;
+}
+.theme-midfit .al-field > div:focus-within {
+  border-color: #f97316 !important;
+  box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.16) !important;
+  color: #ea580c !important;
+}
+.theme-midfit .al-cta {
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+  box-shadow: 0 14px 30px rgba(234, 88, 12, 0.34) !important;
+}
+.theme-midfit .al-cta:hover:not(:disabled) {
+  box-shadow: 0 18px 36px rgba(234, 88, 12, 0.42) !important;
+}
+.theme-midfit .al-back {
+  color: #ea580c !important;
+}
+.theme-midfit .al-form {
+  background: radial-gradient(700px 360px at 100% 0%, #ffedd5 0%, transparent 60%), #fffaf5 !important;
+}
+

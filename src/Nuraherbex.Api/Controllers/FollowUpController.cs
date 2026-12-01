@@ -166,6 +166,19 @@ public class FollowUpController(NuraDbContext db, FollowUpService followUps, Wha
             return BadRequest(new ApiResult { Success = false, Message = "That employee is not active." });
         var targetOwner = CanAll("followups") && r.AssignedToEmployeeId is not null ? r.AssignedToEmployeeId : item.AssignedToEmployeeId ?? MyId;
         await followUps.RescheduleAsync(item, due, targetOwner, changeOwner: true);
+
+        // Record reschedule in lead history so it is captured in employee daily production
+        _db.LeadStatusHistory.Add(new LeadStatusHistory
+        {
+            LeadId = item.LeadId,
+            FromStatus = LeadStatus.FollowUp,
+            ToStatus = LeadStatus.FollowUp,
+            Note = $"Follow-up rescheduled to {FollowUpService.FormatDue(due)}",
+            ChangedBy = MyActorId,
+            CreatedAt = FollowUpService.Clock()
+        });
+        await _db.SaveChangesAsync();
+
         return Ok(new ApiResult { Success = true, Message = $"Rescheduled to {FollowUpService.FormatDue(due)}" });
     }
 

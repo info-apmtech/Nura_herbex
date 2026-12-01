@@ -1,14 +1,15 @@
 @inject ContentState Content
+@inject ProjectState Project
 @implements IDisposable
 
 <section class="nhx-hero" aria-label="Featured products" aria-roledescription="carousel">
     <div class="nhx-track">
 
-        @* Slide 1: GUT 365 *@
+        @* Slide 1: GUT 365 or MIDFIT 360 *@
         <div class="nhx-slide nhx-gut @(currentSlide == 0 ? "active" : "")"
              data-powder="#dfe9b0,#b9d18a,#f1ecc9,#9fc183" data-base="0.8"
              style="--lcx:.2440;--lcy:.2018;--lcw:.5112;--lch:.1890;--mlx:.2472;--mty:.3437;--mw:.504;--mh:.0431;--p0:#dfe9b0;--p1:#b9d18a;--p2:#f1ecc9"
-             role="group" aria-roledescription="slide" aria-label="Slide 1 of 2: GUT 365"
+             role="group" aria-roledescription="slide" aria-label="Slide 1 of 2: @(Project.IsMidFit ? "MIDFIT 360" : "GUT 365")"
              aria-hidden="@(currentSlide != 0 ? "true" : "false")">
             <div class="nhx-bg" aria-hidden="true">
                 <span class="nhx-orb o1"></span><span class="nhx-orb o2"></span><span class="nhx-orb o3"></span>
@@ -17,42 +18,65 @@
 
             <div class="nhx-grid">
                 <div class="nhx-copy">
-                    <span class="nhx-kicker">@Content.P("home.hero.kicker")</span>
-                    <h1 class="nhx-title">
-                        <span class="nhx-line"><span>@Content.P("home.hero.line1")</span></span>
-                        <span class="nhx-line"><span>@HeadWords(Content.P("home.hero.line2"))<em>@LastWord(Content.P("home.hero.line2"))</em></span></span>
-                    </h1>
-                    <p class="nhx-sub">@Content.P("home.hero.sub")</p>
-                    <ul class="nhx-chips">
-                        <li><Icon Name="Leaf" Size="14" /> 100% natural</li>
-                        <li><Icon Name="ShieldCheck" Size="14" /> Batch verified</li>
-                        <li><Icon Name="Truck" Size="14" /> Free shipping ₹@SiteConfig.FreeShippingThreshold.ToString("N0")+</li>
-                    </ul>
+                    @if (Project.IsMidFit)
+                    {
+                        <span class="nhx-kicker">ELITE FITNESS &amp; PROTOCOLS</span>
+                        <h1 class="nhx-title">
+                            <span class="nhx-line"><span>Transform Your Body</span></span>
+                            <span class="nhx-line"><span>Elevate Your <em>Health</em></span></span>
+                        </h1>
+                        <p class="nhx-sub">Personalized 1-on-1 fitness coaching, doctor-backed clinical evaluations, tailored nutrition planning, and everyday accountability.</p>
+                        <ul class="nhx-chips">
+                            <li><Icon Name="Activity" Size="14" /> Certified Coaches</li>
+                            <li><Icon Name="ShieldCheck" Size="14" /> Doctor Consultation</li>
+                            <li><Icon Name="Zap" Size="14" /> WhatsApp Tracking</li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <span class="nhx-kicker">@Content.P("home.hero.kicker")</span>
+                        <h1 class="nhx-title">
+                            <span class="nhx-line"><span>@Content.P("home.hero.line1")</span></span>
+                            <span class="nhx-line"><span>@HeadWords(Content.P("home.hero.line2"))<em>@LastWord(Content.P("home.hero.line2"))</em></span></span>
+                        </h1>
+                        <p class="nhx-sub">@Content.P("home.hero.sub")</p>
+                        <ul class="nhx-chips">
+                            <li><Icon Name="Leaf" Size="14" /> 100% natural</li>
+                            <li><Icon Name="ShieldCheck" Size="14" /> Batch verified</li>
+                            <li><Icon Name="Truck" Size="14" /> Free shipping ₹@SiteConfig.FreeShippingThreshold.ToString("N0")+</li>
+                        </ul>
+                    }
                 </div>
 
                 <div class="nhx-stage">
                     <span class="nhx-flash"></span>
                     <span class="nhx-halo"></span>
                     <div class="nhx-tilt"><div class="nhx-float"><div class="nhx-jarwrap"><div class="nhx-jarbody">
-                        <img class="nhx-jar" src="_content/Nuraherbex.UI/images/gut-jar-body.png" alt="GUT 365 Gut and Liver Enhancement jar" />
+                        <img class="nhx-jar" src="_content/Nuraherbex.UI/images/gut-jar-body.png" alt="@(Project.IsMidFit ? "MIDFIT 360" : "GUT 365 Gut and Liver Enhancement jar")" />
                         <span class="nhx-mouth" aria-hidden="true"><span class="nhx-mouth-in"></span><span class="nhx-mouth-pow"></span></span>
                         <span class="nhx-heap" aria-hidden="true"></span>
                         <span class="nhx-rim" aria-hidden="true"></span>
                         <span class="nhx-lid" aria-hidden="true"><img src="_content/Nuraherbex.UI/images/gut-jar-lid.png" alt="" /></span>
                     </div></div></div></div>
                     <span class="nhx-ground"></span>
-                    <div class="nhx-glass g1"><Icon Name="Sparkles" Size="16" /><div><strong>Gut &amp; Liver</strong><span>Enhancement</span></div></div>
-                    <div class="nhx-glass g2"><Icon Name="Leaf" Size="16" /><div><strong>Daily powder</strong><span>30-day supply</span></div></div>
+                    <div class="nhx-glass g1">
+                        <Icon Name="Sparkles" Size="16" />
+                        <div><strong>@(Project.IsMidFit ? "Doctor & Coach" : "Gut & Liver")</strong><span>@(Project.IsMidFit ? "1-on-1 Guidance" : "Enhancement")</span></div>
+                    </div>
+                    <div class="nhx-glass g2">
+                        <Icon Name="@(Project.IsMidFit ? "Activity" : "Leaf")" Size="16" />
+                        <div><strong>@(Project.IsMidFit ? "12-Week Protocol" : "Daily powder")</strong><span>@(Project.IsMidFit ? "98% Goal Completion" : "30-day supply")</span></div>
+                    </div>
                 </div>
             </div>
             <canvas class="nhx-fx nhx-fx-front" aria-hidden="true"></canvas>
         </div>
 
-        @* Slide 2: STAMIX *@
+        @* Slide 2: STAMIX or MIDFIT HYPERTROPHY *@
         <div class="nhx-slide nhx-stamix @(currentSlide == 1 ? "active" : "")"
              data-powder="#ecc98f,#d2a661,#f8e3b9,#c48c4a" data-base="0.8"
              style="--lcx:.2648;--lcy:.2368;--lcw:.4976;--lch:.1770;--mlx:.2680;--mty:.3668;--mw:.4904;--mh:.0431;--p0:#ecc98f;--p1:#d2a661;--p2:#f8e3b9"
-             role="group" aria-roledescription="slide" aria-label="Slide 2 of 2: STAMIX"
+             role="group" aria-roledescription="slide" aria-label="Slide 2 of 2: @(Project.IsMidFit ? "MIDFIT HYPERTROPHY" : "STAMIX")"
              aria-hidden="@(currentSlide != 1 ? "true" : "false")">
             <div class="nhx-bg" aria-hidden="true">
                 <span class="nhx-orb o1"></span><span class="nhx-orb o2"></span><span class="nhx-orb o3"></span>
@@ -61,32 +85,55 @@
 
             <div class="nhx-grid">
                 <div class="nhx-copy">
-                    <span class="nhx-kicker">Built for men who run on empty</span>
-                    <h1 class="nhx-title">
-                        <span class="nhx-line"><span>Peak Stamina</span></span>
-                        <span class="nhx-line"><span>Natural <em>Vitality</em></span></span>
-                    </h1>
-                    <p class="nhx-sub">Ashwagandha and a 17-botanical blend for sustained energy, mental focus and everyday recovery.</p>
-                    <ul class="nhx-chips">
-                        <li><Icon Name="Zap" Size="14" /> Sustained energy</li>
-                        <li><Icon Name="Leaf" Size="14" /> No preservatives</li>
-                        <li><Icon Name="ShieldCheck" Size="14" /> Batch verified</li>
-                    </ul>
+                    @if (Project.IsMidFit)
+                    {
+                        <span class="nhx-kicker">BUILT FOR MAXIMUM STRENGTH &amp; VITALITY</span>
+                        <h1 class="nhx-title">
+                            <span class="nhx-line"><span>Peak Performance</span></span>
+                            <span class="nhx-line"><span>Sustainable <em>Vitality</em></span></span>
+                        </h1>
+                        <p class="nhx-sub">Targeted hypertrophy and metabolic conditioning designed to melt body fat and build lean muscle with everyday WhatsApp tracking.</p>
+                        <ul class="nhx-chips">
+                            <li><Icon Name="Zap" Size="14" /> Sustained Energy</li>
+                            <li><Icon Name="Activity" Size="14" /> Hypertrophy Focus</li>
+                            <li><Icon Name="ShieldCheck" Size="14" /> Guaranteed Results</li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <span class="nhx-kicker">Built for men who run on empty</span>
+                        <h1 class="nhx-title">
+                            <span class="nhx-line"><span>Peak Stamina</span></span>
+                            <span class="nhx-line"><span>Natural <em>Vitality</em></span></span>
+                        </h1>
+                        <p class="nhx-sub">Ashwagandha and a 17-botanical blend for sustained energy, mental focus and everyday recovery.</p>
+                        <ul class="nhx-chips">
+                            <li><Icon Name="Zap" Size="14" /> Sustained energy</li>
+                            <li><Icon Name="Leaf" Size="14" /> No preservatives</li>
+                            <li><Icon Name="ShieldCheck" Size="14" /> Batch verified</li>
+                        </ul>
+                    }
                 </div>
 
                 <div class="nhx-stage">
                     <span class="nhx-flash"></span>
                     <span class="nhx-halo"></span>
                     <div class="nhx-tilt"><div class="nhx-float"><div class="nhx-jarwrap"><div class="nhx-jarbody">
-                        <img class="nhx-jar" src="_content/Nuraherbex.UI/images/stamix-jar-body.png" alt="STAMIX Botanical Vitality Formula jar" />
+                        <img class="nhx-jar" src="_content/Nuraherbex.UI/images/stamix-jar-body.png" alt="@(Project.IsMidFit ? "MIDFIT HYPERTROPHY" : "STAMIX Botanical Vitality Formula jar")" />
                         <span class="nhx-mouth" aria-hidden="true"><span class="nhx-mouth-in"></span><span class="nhx-mouth-pow"></span></span>
                         <span class="nhx-heap" aria-hidden="true"></span>
                         <span class="nhx-rim" aria-hidden="true"></span>
                         <span class="nhx-lid" aria-hidden="true"><img src="_content/Nuraherbex.UI/images/stamix-jar-lid.png" alt="" /></span>
                     </div></div></div></div>
                     <span class="nhx-ground"></span>
-                    <div class="nhx-glass g1"><Icon Name="Zap" Size="16" /><div><strong>17 botanicals</strong><span>Whole-herb blend</span></div></div>
-                    <div class="nhx-glass g2"><Icon Name="Sparkles" Size="16" /><div><strong>500 g jar</strong><span>25-day ritual</span></div></div>
+                    <div class="nhx-glass g1">
+                        <Icon Name="Zap" Size="16" />
+                        <div><strong>@(Project.IsMidFit ? "Muscle & Strength" : "17 botanicals")</strong><span>@(Project.IsMidFit ? "Hypertrophy Protocol" : "Whole-herb blend")</span></div>
+                    </div>
+                    <div class="nhx-glass g2">
+                        <Icon Name="@(Project.IsMidFit ? "MessageSquare" : "Sparkles")" Size="16" />
+                        <div><strong>@(Project.IsMidFit ? "Daily WhatsApp" : "500 g jar")</strong><span>@(Project.IsMidFit ? "Real-time Tracking" : "25-day ritual")</span></div>
+                    </div>
                 </div>
             </div>
             <canvas class="nhx-fx nhx-fx-front" aria-hidden="true"></canvas>

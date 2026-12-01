@@ -62,6 +62,32 @@ public static class RouteMeta
         "https://nuraherbex.com/admin",
         "Nura Herbex Store Administration");
 
+    public static PageMeta AdminFor(Nuraherbex.UI.Services.ProjectState? project)
+    {
+        if (project?.IsMidFit == true)
+        {
+            return new PageMeta(
+                "MidFit — Fitness & Wellness Workspace",
+                "MidFit administration and team workspace for fitness consultations, leads, tasks and operations.",
+                "https://crm.medfits.in/admin",
+                "MidFit Workspace");
+        }
+        return Admin;
+    }
+
+    public static PageMeta HomeFor(Nuraherbex.UI.Services.ProjectState? project)
+    {
+        if (project?.IsMidFit == true)
+        {
+            return new PageMeta(
+                "MidFit — Fitness & Wellness Workspace | Elite Transformation Programs",
+                "Personalized 1-on-1 fitness coaching, doctor-backed clinical evaluations, tailored nutrition planning, and everyday accountability.",
+                "https://crm.medfits.in/",
+                "MidFit — Fitness & Wellness");
+        }
+        return Home;
+    }
+
     public static readonly PageMeta ReviewModal = new("Share Your Product Experience | Nura Herbex", "Submit a customer review for moderation and possible publication on the Nura Herbex storefront.");
     public static readonly PageMeta PrivacyModal = new("Privacy Policy & Data Security | Nura Herbex", "Military-grade privacy protection and 256-bit encrypted checkout compliance.");
     public static readonly PageMeta TermsModal = new("Terms of Service & 60-Day Guarantee | Nura Herbex", "Terms of service, warranty, and 60-day empty-jar satisfaction guarantee for Stamix™.");

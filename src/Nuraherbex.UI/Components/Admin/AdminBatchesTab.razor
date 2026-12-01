@@ -3,6 +3,7 @@
 @inject BrowserInterop Browser
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ProjectState Project
 
 <div class="space-y-4">
 
@@ -388,7 +389,7 @@
             <div class="border-b border-zinc-800 pb-3.5 space-y-1">
                 <div class="flex items-center gap-2 text-xs font-mono font-medium text-zinc-400 uppercase">
                     <Icon Name="ShieldCheck" Size="14" />
-                    <span>Nura Herbex · Batch quality report</span>
+                    <span>@Project.BrandName · Batch quality report</span>
                 </div>
                 <h3 class="text-base font-semibold text-zinc-100 font-mono">
                     @(string.IsNullOrEmpty(pv.DocumentName) ? $"STAMIX_BATCH_{pv.BatchNo}_CERTIFICATE.png" : pv.DocumentName)

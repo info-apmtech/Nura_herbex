@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Nuraherbex.Api.Data;
 using Nuraherbex.Api.Options;
@@ -23,9 +24,11 @@ public partial class WhatsAppService(
     LeadService leads,
     IOptions<WhatsAppOptions> options,
     ILogger<WhatsAppService> log,
+    IConfiguration? config = null,
     Microsoft.Extensions.Hosting.IHostEnvironment? env = null)
 {
     private readonly WhatsAppOptions _o = options.Value;
+    private bool IsMidFit => ProjectConfig.IsMidFit(config?["ProjectName"]);
 
     // ---------------------------------------------------------------------
     // Webhook verification (GET)
@@ -34,13 +37,27 @@ public partial class WhatsAppService(
     /// <summary>
     /// Meta calls GET with hub.mode, hub.verify_token and hub.challenge when you save the webhook.
     /// We must echo hub.challenge (plain text, HTTP 200) iff the verify token matches.
+    /// Uses MidFit_WhatsApp when ProjectName is MidFit, otherwise WhatsApp.
     /// </summary>
     public bool TryVerifyHandshake(string? mode, string? verifyToken, out bool misconfigured)
     {
-        misconfigured = string.IsNullOrWhiteSpace(_o.VerifyToken);
-        if (misconfigured) return false;
-        return string.Equals(mode, "subscribe", StringComparison.Ordinal)
-            && FixedTimeEquals(verifyToken ?? "", _o.VerifyToken);
+        var tokens = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_o.VerifyToken)) tokens.Add(_o.VerifyToken.Trim());
+        if (config != null)
+        {
+            var section = IsMidFit ? "MidFit_WhatsApp" : "WhatsApp";
+            var verify = config[$"{section}:VerifyToken"];
+            if (!string.IsNullOrWhiteSpace(verify)) tokens.Add(verify.Trim());
+            var webhookVerify = config[$"{section}:WebhookVerifyToken"];
+            if (!string.IsNullOrWhiteSpace(webhookVerify)) tokens.Add(webhookVerify.Trim());
+        }
+
+        misconfigured = tokens.Count == 0;
+        if (misconfigured || !string.Equals(mode, "subscribe", StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(verifyToken)) return false;
+
+        var supplied = verifyToken.Trim();
+        return tokens.Distinct(StringComparer.Ordinal).Any(t => FixedTimeEquals(supplied, t));
     }
 
     // ---------------------------------------------------------------------
@@ -50,19 +67,31 @@ public partial class WhatsAppService(
     /// <summary>Validates <c>X-Hub-Signature-256: sha256=&lt;hex&gt;</c> against HMAC-SHA256(AppSecret, rawBody).</summary>
     public bool IsSignatureValid(byte[] rawBody, string? signatureHeader)
     {
-        if (string.IsNullOrWhiteSpace(_o.AppSecret) || string.IsNullOrWhiteSpace(signatureHeader)) return false;
+        var secrets = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_o.AppSecret)) secrets.Add(_o.AppSecret);
+        if (config != null)
+        {
+            var section = IsMidFit ? "MidFit_WhatsApp" : "WhatsApp";
+            var secret = config[$"{section}:AppSecret"];
+            if (!string.IsNullOrWhiteSpace(secret)) secrets.Add(secret);
+        }
+        if (secrets.Count == 0 || string.IsNullOrWhiteSpace(signatureHeader)) return false;
         const string prefix = "sha256=";
         if (!signatureHeader.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
 
-        var expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(_o.AppSecret), rawBody);
         byte[] received;
         try { received = Convert.FromHexString(signatureHeader[prefix.Length..]); }
         catch (FormatException) { return false; }
 
-        return CryptographicOperations.FixedTimeEquals(expected, received);
+        return secrets.Distinct(StringComparer.Ordinal).Any(secret =>
+        {
+            var expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), rawBody);
+            return CryptographicOperations.FixedTimeEquals(expected, received);
+        });
     }
 
-    public bool HasAppSecret => !string.IsNullOrWhiteSpace(_o.AppSecret);
+    public bool HasAppSecret => !string.IsNullOrWhiteSpace(_o.AppSecret)
+        || !string.IsNullOrWhiteSpace(config?[IsMidFit ? "MidFit_WhatsApp:AppSecret" : "WhatsApp:AppSecret"]);
 
     private static bool FixedTimeEquals(string a, string b)
     {
@@ -169,7 +198,11 @@ public partial class WhatsAppService(
 
         if (LeadService.IsStopKeyword(body))
         {
-            if (_o.CanSend) await SendTextAsync(from, "You have been unsubscribed from Nura Herbex messages. Reply START any time to opt back in. 🌿");
+            var isMidFit = ProjectConfig.IsMidFit(config?["ProjectName"]);
+            var stopReply = isMidFit
+                ? "You have been unsubscribed from MidFit messages. Reply START any time to opt back in. 💪"
+                : "You have been unsubscribed from Nura Herbex messages. Reply START any time to opt back in. 🌿";
+            if (_o.CanSend) await SendTextAsync(from, stopReply);
             return;
         }
 
@@ -640,7 +673,9 @@ public partial class WhatsAppService(
     public Task NotifyOrderConfirmedAsync(Order o) =>
         !string.IsNullOrWhiteSpace(_o.OrderConfirmationTemplate)
             ? SendTemplateAsync(o.CustomerPhone, _o.OrderConfirmationTemplate, [o.CustomerName.Split(' ')[0], o.Id, $"₹{o.TotalAmount:N0}"], o.Id)
-            : SendTextAsync(o.CustomerPhone, $"✅ Hi {o.CustomerName.Split(' ')[0]}, your Stamix™ order *{o.Id}* (₹{o.TotalAmount:N0}) is confirmed. We'll message you once it ships. 🌿", o.Id);
+            : SendTextAsync(o.CustomerPhone, IsMidFit
+                ? $"✅ Hi {o.CustomerName.Split(' ')[0]}, your MidFit plan/order *{o.Id}* (₹{o.TotalAmount:N0}) is confirmed. Our team will message you shortly. 💪"
+                : $"✅ Hi {o.CustomerName.Split(' ')[0]}, your Stamix™ order *{o.Id}* (₹{o.TotalAmount:N0}) is confirmed. We'll message you once it ships. 🌿", o.Id);
 
     public Task NotifyShippedAsync(Order o) =>
         !string.IsNullOrWhiteSpace(_o.OrderShippedTemplate)
@@ -650,5 +685,7 @@ public partial class WhatsAppService(
     public Task NotifyDeliveredAsync(Order o) =>
         !string.IsNullOrWhiteSpace(_o.OrderDeliveredTemplate)
             ? SendTemplateAsync(o.CustomerPhone, _o.OrderDeliveredTemplate, [o.CustomerName.Split(' ')[0], o.Id], o.Id)
-            : SendTextAsync(o.CustomerPhone, $"🎉 Your Stamix™ order *{o.Id}* has been delivered. Enjoy — and we'd love your review!", o.Id);
+            : SendTextAsync(o.CustomerPhone, IsMidFit
+                ? $"🎉 Your MidFit order *{o.Id}* is complete! Enjoy your fitness journey — and we'd love your feedback! 💪"
+                : $"🎉 Your Stamix™ order *{o.Id}* has been delivered. Enjoy — and we'd love your review!", o.Id);
 }

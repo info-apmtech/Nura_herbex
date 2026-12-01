@@ -1,5 +1,6 @@
 @inject AdminSession Admin
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <div class="al">
     <section class="al-story">
@@ -7,23 +8,43 @@
         <span class="al-orb o2" aria-hidden="true"></span>
         <span class="al-grid" aria-hidden="true"></span>
 
-        <a href="/" class="al-brand" aria-label="Nura Herbex home">
-            <img src="/_content/Nuraherbex.UI/images/logo-mark.png" alt="" />
-            <span>Nura Herbex<small>TEAM WORKSPACE</small></span>
+        <a href="@(Project.IsMidFit ? "/admin" : "/")" class="al-brand" aria-label="@(Project.IsMidFit ? "MidFit workspace" : "Nura Herbex home")">
+            @if (Project.IsMidFit)
+            {
+                <span class="admin-brand-symbol" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:24px;box-shadow:0 4px 14px rgba(115,45,189,0.35);font-family:Inter,system-ui,sans-serif;flex-shrink:0;">M</span>
+            }
+            else
+            {
+                <img src="/_content/Nuraherbex.UI/images/logo-mark.png" alt="" />
+            }
+            <span>@Project.BrandName<small>@(Project.IsMidFit ? "FITNESS WORKSPACE" : "TEAM WORKSPACE")</small></span>
         </a>
 
         <div class="al-pitch">
             <span class="al-eyebrow">ONE WORKSPACE FOR THE WHOLE TEAM</span>
-            <h1>Run every order, <em>lead and task</em> with confidence</h1>
-            <p>Sales, support and operations share one clear view of the business, so customers always get a prompt, careful reply.</p>
-            <ul class="al-points">
-                <li style="--d:120ms"><span><Icon Name="Package" Size="18" /></span><div><strong>Orders and shipping</strong><small>Track every parcel from payment to doorstep.</small></div></li>
-                <li style="--d:240ms"><span><Icon Name="Users" Size="18" /></span><div><strong>Leads and follow-ups</strong><small>Work is shared out to whoever is available.</small></div></li>
-                <li style="--d:360ms"><span><Icon Name="CheckCircle2" Size="18" /></span><div><strong>Tasks and reports</strong><small>Clear owners, due dates and live results.</small></div></li>
-            </ul>
+            @if (Project.IsMidFit)
+            {
+                <h1>Run every consultation, <em>lead and task</em> with confidence</h1>
+                <p>Coaches, sales and support share one clear view of members and leads, so every client gets personalized attention.</p>
+                <ul class="al-points">
+                    <li style="--d:120ms"><span><Icon Name="Activity" Size="18" /></span><div><strong>Fitness &amp; consultations</strong><small>Track member sessions, plans and health assessments.</small></div></li>
+                    <li style="--d:240ms"><span><Icon Name="Users" Size="18" /></span><div><strong>Leads and follow-ups</strong><small>Work is shared out to whoever is available.</small></div></li>
+                    <li style="--d:360ms"><span><Icon Name="CheckCircle2" Size="18" /></span><div><strong>Tasks and reports</strong><small>Clear owners, due dates and live results.</small></div></li>
+                </ul>
+            }
+            else
+            {
+                <h1>Run every order, <em>lead and task</em> with confidence</h1>
+                <p>Sales, support and operations share one clear view of the business, so customers always get a prompt, careful reply.</p>
+                <ul class="al-points">
+                    <li style="--d:120ms"><span><Icon Name="Package" Size="18" /></span><div><strong>Orders and shipping</strong><small>Track every parcel from payment to doorstep.</small></div></li>
+                    <li style="--d:240ms"><span><Icon Name="Users" Size="18" /></span><div><strong>Leads and follow-ups</strong><small>Work is shared out to whoever is available.</small></div></li>
+                    <li style="--d:360ms"><span><Icon Name="CheckCircle2" Size="18" /></span><div><strong>Tasks and reports</strong><small>Clear owners, due dates and live results.</small></div></li>
+                </ul>
+            }
         </div>
 
-        <small class="al-foot">Nura Herbex · Ancient wisdom for modern living</small>
+        <small class="al-foot">@(Project.IsMidFit ? "MidFit · Fitness and wellness workspace" : "Nura Herbex · Ancient wisdom for modern living")</small>
     </section>
 
     <section class="al-form">
@@ -41,7 +62,7 @@
                 <label class="al-field">
                     <span>Work email</span>
                     <div><Icon Name="Mail" Size="17" />
-                        <input type="email" autocomplete="username" required @bind:event="oninput" @bind="_email" placeholder="name@company.com" /></div>
+                        <input type="email" autocomplete="username" required @bind:event="oninput" @bind="_email" placeholder="@(Project.IsMidFit ? "admin@medfits.in" : "name@company.com")" /></div>
                 </label>
                 <label class="al-field">
                     <span>Password</span>
@@ -56,7 +77,14 @@
             </form>
 
             <div class="al-secure"><Icon Name="ShieldCheck" Size="15" /> Encrypted session · authorised team members only</div>
-            <a class="al-back" href="/">← Back to the store</a>
+            @if (Project.IsMidFit)
+            {
+                <a class="al-back" href="/">← Back to MidFit</a>
+            }
+            else
+            {
+                <a class="al-back" href="/">← Back to the store</a>
+            }
         </div>
     </section>
 </div>

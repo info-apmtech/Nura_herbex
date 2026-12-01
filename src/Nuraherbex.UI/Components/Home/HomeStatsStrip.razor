@@ -1,37 +1,68 @@
 @inject ContentState Content
+@inject ProjectState Project
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<section class="nh-stats" aria-label="Nura Herbex at a glance">
+<section class="nh-stats" aria-label="@(Project.IsMidFit ? "MidFit at a glance" : "Nura Herbex at a glance")">
     <video id="nh-stats-video" class="nh-stats-video" autoplay loop muted playsinline preload="metadata" disablepictureinpicture aria-hidden="true">
         <source src="@Content.P("home.stats.video")" type="video/mp4" />
     </video>
     <span class="nh-stats-veil" aria-hidden="true"></span>
     <div class="nh-stats-inner">
-        <div class="nh-stat" data-nh-reveal style="--d:0ms">
-            <span class="nh-stat-ic"><Icon Name="Leaf" Size="22" /></span>
-            <CountUp Value="17" Class="nh-stat-num" Suffix="+" />
-            <span class="nh-stat-label">@Content.P("home.stats.label1")</span>
-            <i class="nh-stat-bar" aria-hidden="true"></i>
-        </div>
-        <div class="nh-stat" data-nh-reveal style="--d:100ms">
-            <span class="nh-stat-ic"><Icon Name="Clock" Size="22" /></span>
-            <CountUp Value="25" Class="nh-stat-num" />
-            <span class="nh-stat-label">@Content.P("home.stats.label2")</span>
-            <i class="nh-stat-bar" aria-hidden="true"></i>
-        </div>
-        <div class="nh-stat" data-nh-reveal style="--d:200ms">
-            <span class="nh-stat-ic"><Icon Name="Sparkles" Size="22" /></span>
-            <CountUp Value="100" Class="nh-stat-num" Suffix="%" />
-            <span class="nh-stat-label">@Content.P("home.stats.label3")</span>
-            <i class="nh-stat-bar" aria-hidden="true"></i>
-        </div>
-        <div class="nh-stat" data-nh-reveal style="--d:300ms">
-            <span class="nh-stat-ic"><Icon Name="ShieldCheck" Size="22" /></span>
-            <CountUp Value="0" Class="nh-stat-num" />
-            <span class="nh-stat-label">@Content.P("home.stats.label4")</span>
-            <i class="nh-stat-bar" aria-hidden="true"></i>
-        </div>
+        @if (Project.IsMidFit)
+        {
+            <div class="nh-stat" data-nh-reveal style="--d:0ms">
+                <span class="nh-stat-ic"><Icon Name="Users" Size="22" /></span>
+                <CountUp Value="5000" Class="nh-stat-num" Suffix="+" />
+                <span class="nh-stat-label">Active Members</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+            <div class="nh-stat" data-nh-reveal style="--d:100ms">
+                <span class="nh-stat-ic"><Icon Name="Sparkles" Size="22" /></span>
+                <CountUp Value="98" Class="nh-stat-num" Suffix="%" />
+                <span class="nh-stat-label">Goal Achievement</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+            <div class="nh-stat" data-nh-reveal style="--d:200ms">
+                <span class="nh-stat-ic"><Icon Name="Award" Size="22" /></span>
+                <CountUp Value="15" Class="nh-stat-num" Suffix="+" />
+                <span class="nh-stat-label">Certified Coaches &amp; Doctors</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+            <div class="nh-stat" data-nh-reveal style="--d:300ms">
+                <span class="nh-stat-ic"><Icon Name="MessageSquare" Size="22" /></span>
+                <CountUp Value="24" Class="nh-stat-num" Suffix="/7" />
+                <span class="nh-stat-label">WhatsApp Accountability</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+        }
+        else
+        {
+            <div class="nh-stat" data-nh-reveal style="--d:0ms">
+                <span class="nh-stat-ic"><Icon Name="Leaf" Size="22" /></span>
+                <CountUp Value="17" Class="nh-stat-num" Suffix="+" />
+                <span class="nh-stat-label">@Content.P("home.stats.label1")</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+            <div class="nh-stat" data-nh-reveal style="--d:100ms">
+                <span class="nh-stat-ic"><Icon Name="Clock" Size="22" /></span>
+                <CountUp Value="25" Class="nh-stat-num" />
+                <span class="nh-stat-label">@Content.P("home.stats.label2")</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+            <div class="nh-stat" data-nh-reveal style="--d:200ms">
+                <span class="nh-stat-ic"><Icon Name="Sparkles" Size="22" /></span>
+                <CountUp Value="100" Class="nh-stat-num" Suffix="%" />
+                <span class="nh-stat-label">@Content.P("home.stats.label3")</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+            <div class="nh-stat" data-nh-reveal style="--d:300ms">
+                <span class="nh-stat-ic"><Icon Name="ShieldCheck" Size="22" /></span>
+                <CountUp Value="0" Class="nh-stat-num" />
+                <span class="nh-stat-label">@Content.P("home.stats.label4")</span>
+                <i class="nh-stat-bar" aria-hidden="true"></i>
+            </div>
+        }
     </div>
 </section>
 

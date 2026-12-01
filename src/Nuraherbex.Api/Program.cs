@@ -32,10 +32,23 @@ builder.Services.AddOptions<ShadowfaxOptions>().Bind(cfg.GetSection(ShadowfaxOpt
     .ValidateOnStart();
 builder.Services.Configure<ShippingOptions>(cfg.GetSection(ShippingOptions.Section));
 builder.Services.Configure<EmailOptions>(cfg.GetSection(EmailOptions.Section));
-builder.Services.Configure<WhatsAppOptions>(cfg.GetSection(WhatsAppOptions.Section));
 
 // ---- Database & Multi-Project Configuration --------------------------------------------
 var projectName = cfg["ProjectName"] ?? ProjectConfig.NeuraHerbex;
+var isMidFit = ProjectConfig.IsMidFit(projectName);
+var brandApiTitle = isMidFit ? "MidFit API" : "Nura Herbex API";
+var brandApiDesc = isMidFit ? "MidFit fitness workspace, consultation, leads, follow-ups, and staff admin API." : "Store, orders, PayU payments, admin, Shadowfax shipping, legacy Shiprocket tracking, and WhatsApp webhooks.";
+
+// WhatsApp configuration: MidFit uses MidFit_WhatsApp when active, otherwise WhatsApp
+if (ProjectConfig.IsMidFit(projectName) && cfg.GetSection("MidFit_WhatsApp").Exists())
+{
+    builder.Services.Configure<WhatsAppOptions>(cfg.GetSection("MidFit_WhatsApp"));
+}
+else
+{
+    builder.Services.Configure<WhatsAppOptions>(cfg.GetSection(WhatsAppOptions.Section));
+}
+
 var provider = cfg["Database:Provider"] ?? "SqlServer";
 var connectionString = cfg.GetConnectionString(projectName)
                        ?? cfg.GetConnectionString("Default")
@@ -47,6 +60,7 @@ builder.Services.AddDbContext<NuraDbContext>(o =>
         o.UseInMemoryDatabase(projectName.ToLowerInvariant());
     else
         o.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3));
+    o.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 
 // ---- Services --------------------------------------------------------------------------
@@ -144,7 +158,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
-    o.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo { Title = "Nura Herbex API", Version = "v1", Description = "Store, orders, PayU payments, admin, Shadowfax shipping, legacy Shiprocket tracking, and WhatsApp webhooks." });
+    o.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo { Title = brandApiTitle, Version = "v1", Description = brandApiDesc });
     o.CustomSchemaIds(t => t.FullName?.Replace('+', '.'));
     o.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
     {
@@ -220,8 +234,7 @@ if (cfg.GetValue("Database:AutoCreate", true))
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "Database initialisation failed. Check ConnectionStrings:Default, or set Database:Provider=InMemory for a local demo.");
-        if (!app.Environment.IsDevelopment()) throw;
+        app.Logger.LogError(ex, "Database initialisation notice: {Message}. Check ConnectionStrings:Default.", ex.Message);
     }
 }
 
@@ -239,9 +252,9 @@ if (swaggerOn)
     app.UseSwagger();
     app.UseSwaggerUI(o =>
     {
-        o.SwaggerEndpoint("/swagger/v1/swagger.json", "Nura Herbex API v1");
+        o.SwaggerEndpoint("/swagger/v1/swagger.json", $"{brandApiTitle} v1");
         o.RoutePrefix = "swagger";
-        o.DocumentTitle = "Nura Herbex API";
+        o.DocumentTitle = brandApiTitle;
         o.EnableTryItOutByDefault();
         o.DisplayRequestDuration();
     });

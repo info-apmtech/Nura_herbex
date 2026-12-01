@@ -12,6 +12,7 @@
 @inject NavigationManager Nav
 @inject ApiClient Api
 @inject BrowserInterop Browser
+@inject ProjectState Project
 
 <PageTitle>Shop All Products — Nura Herbex | Ayurvedic Wellness</PageTitle>
 
@@ -54,11 +55,20 @@ else
 
     protected override void OnInitialized()
     {
+        if (Project.IsMidFit)
+        {
+            Nav.NavigateTo("/#programs", replace: true);
+            return;
+        }
         Sync();
         Nav.LocationChanged += OnLocationChanged;
     }
 
-    protected override Task OnInitializedAsync() => LoadProductsAsync();
+    protected override Task OnInitializedAsync()
+    {
+        if (Project.IsMidFit) return Task.CompletedTask;
+        return LoadProductsAsync();
+    }
     private async Task LoadProductsAsync() { _loading = true; var result = await Api.GetCatalogAsync(); _products = result.Products; _loadError = result.Success ? null : result.Message; _loading = false; }
 
     protected override void OnParametersSet() => Sync();

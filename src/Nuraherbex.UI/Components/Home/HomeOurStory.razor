@@ -1,36 +1,58 @@
 @inject ContentState Content
 @using Nuraherbex.UI.Components.Shop
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <section id="our-story" class="nh-story">
     <div class="nh-story-overlay"></div>
     @* Right Sky Floating Script Quote *@
     <div class="nh-story-script">
-        <span>Healthier</span><br />
-        <span>People</span><br />
-        <span style="color:#732dbd; font-weight:600;">Brighter Tomorrows</span>
+        @if (Project.IsMidFit)
+        {
+            <span>Stronger</span><br />
+            <span>Bodies</span><br />
+            <span style="color:#732dbd; font-weight:600;">Healthier Lives</span>
+        }
+        else
+        {
+            <span>Healthier</span><br />
+            <span>People</span><br />
+            <span style="color:#732dbd; font-weight:600;">Brighter Tomorrows</span>
+        }
     </div>
 
     <div class="nh-story-inner">
         <div class="nh-story-box">
-            <span class="nh-story-kicker">@Content.P("home.story.kicker")</span>
+            <span class="nh-story-kicker">@(Project.IsMidFit ? "THE MIDFIT MISSION" : Content.P("home.story.kicker"))</span>
             
             <h2 class="nh-story-title">
-                <span>@Content.P("home.story.title1")</span><br />
-                @Content.P("home.story.title2")
+                @if (Project.IsMidFit)
+                {
+                    <span>Clinical Science</span><br />
+                    <span>Meets Everyday Fitness Coaching</span>
+                }
+                else
+                {
+                    <span>@Content.P("home.story.title1")</span><br />
+                    @Content.P("home.story.title2")
+                }
             </h2>
 
             <p class="nh-story-text">
-                @Content.P("home.story.text")
+                @(Project.IsMidFit 
+                    ? "At MidFit, we believe fitness should be personal, scientifically validated and sustainable. Every member gets a dedicated 1-on-1 coach, doctor clinical evaluation, customized diet blueprint and everyday WhatsApp tracking."
+                    : Content.P("home.story.text"))
             </p>
 
-            <button @onclick='() => Nav.NavigateTo("/our-story")' class="nh-story-btn" aria-label="Read our story">
-                <span>@Content.P("home.story.button")</span>
+            <button @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20know%20more" : "/our-story")' class="nh-story-btn" aria-label="Learn more">
+                <span>@(Project.IsMidFit ? "Book Free Consultation" : Content.P("home.story.button"))</span>
                 <span style="font-size: 15px; font-weight: 800;">→</span>
             </button>
         </div>
     </div>
 </section>
 
-
-<OurStoryDetail />
+@if (!Project.IsMidFit)
+{
+    <OurStoryDetail />
+}

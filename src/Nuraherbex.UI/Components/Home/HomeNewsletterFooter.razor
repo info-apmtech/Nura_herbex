@@ -1,19 +1,32 @@
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <MobileSection Id="home.footer"><section class="nh-newsletter nhn" aria-label="Newsletter">
-    <img src="_content/Nuraherbex.UI/images/newsletter-leaf-left.png" alt="" class="nh-newsletter-leaf-l" aria-hidden="true" />
-    <img src="_content/Nuraherbex.UI/images/newsletter-leaf-right.png" alt="" class="nh-newsletter-leaf-r" aria-hidden="true" />
+    @if (!Project.IsMidFit)
+    {
+        <img src="_content/Nuraherbex.UI/images/newsletter-leaf-left.png" alt="" class="nh-newsletter-leaf-l" aria-hidden="true" />
+        <img src="_content/Nuraherbex.UI/images/newsletter-leaf-right.png" alt="" class="nh-newsletter-leaf-r" aria-hidden="true" />
+    }
 
     <div class="nhn-card" data-nh-reveal>
         <div class="nhn-copy">
-            <span class="nhn-eyebrow"><i></i> THE NURA HERBEX CIRCLE</span>
-            <h2 class="nhn-title">Join our <em>wellness</em> community</h2>
-            <p class="nhn-sub">Thoughtful botanical wellness, delivered occasionally. Be the first to hear about launches, member offers and practical daily-ritual guidance.</p>
+            <span class="nhn-eyebrow"><i></i> @(Project.IsMidFit ? "THE MIDFIT COMMUNITY" : "THE NURA HERBEX CIRCLE")</span>
+            <h2 class="nhn-title">Join our <em>@(Project.IsMidFit ? "fitness" : "wellness")</em> community</h2>
+            <p class="nhn-sub">@(Project.IsMidFit ? "Practical fitness guidance, workout routines & doctor-verified nutrition delivered to you. Be the first to hear about new programs and health insights." : "Thoughtful botanical wellness, delivered occasionally. Be the first to hear about launches, member offers and practical daily-ritual guidance.")</p>
 
             <ul class="nhn-perks">
-                <li><span><Icon Name="Tag" Size="18" /></span><div><strong>Member offers</strong><small>Early access to launches &amp; savings</small></div></li>
-                <li><span><Icon Name="Leaf" Size="18" /></span><div><strong>Wellness guidance</strong><small>Rituals, recipes &amp; botanical know-how</small></div></li>
-                <li><span><Icon Name="ShieldCheck" Size="18" /></span><div><strong>Respect for your inbox</strong><small>No spam — unsubscribe anytime</small></div></li>
+                @if (Project.IsMidFit)
+                {
+                    <li><span><Icon Name="Tag" Size="18" /></span><div><strong>Member insights</strong><small>Exclusive coaching tips &amp; guides</small></div></li>
+                    <li><span><Icon Name="Activity" Size="18" /></span><div><strong>Doctor health advice</strong><small>Metabolic health &amp; nutrition protocols</small></div></li>
+                    <li><span><Icon Name="ShieldCheck" Size="18" /></span><div><strong>Respect for your inbox</strong><small>No spam — unsubscribe anytime</small></div></li>
+                }
+                else
+                {
+                    <li><span><Icon Name="Tag" Size="18" /></span><div><strong>Member offers</strong><small>Early access to launches &amp; savings</small></div></li>
+                    <li><span><Icon Name="Leaf" Size="18" /></span><div><strong>Wellness guidance</strong><small>Rituals, recipes &amp; botanical know-how</small></div></li>
+                    <li><span><Icon Name="ShieldCheck" Size="18" /></span><div><strong>Respect for your inbox</strong><small>No spam — unsubscribe anytime</small></div></li>
+                }
             </ul>
         </div>
 
@@ -23,7 +36,7 @@
                 <div class="nhn-success" role="status">
                     <span><Icon Name="CheckCircle2" Size="30" /></span>
                     <h3>Welcome to the circle</h3>
-                    <p>Thank you — you're subscribed to Nura Herbex updates.</p>
+                    <p>Thank you — you're subscribed to @(Project.IsMidFit ? "MidFit" : "Nura Herbex") updates.</p>
                 </div>
             }
             else
@@ -36,7 +49,7 @@
                         <input type="email" required @bind="_email" placeholder="you@example.com" aria-label="Email address" autocomplete="email" />
                     </label>
                     <button type="submit" class="nhn-btn"><span>Subscribe</span> <Icon Name="ArrowRight" Size="16" /></button>
-                    <small class="nhn-fine">By subscribing you agree to receive Nura Herbex emails. Read our <a href="/privacy">Privacy Policy</a>.</small>
+                    <small class="nhn-fine">By subscribing you agree to receive @(Project.IsMidFit ? "MidFit" : "Nura Herbex") emails. Read our <a href="/privacy">Privacy Policy</a>.</small>
                 </form>
             }
         </div>

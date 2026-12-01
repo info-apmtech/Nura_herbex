@@ -2,6 +2,7 @@
 @inject NavigationManager Nav
 @inject ModalState Modal
 @inject BrowserInterop Browser
+@inject ProjectState Project
 
 <footer class="nhf" aria-label="Site footer">
 
@@ -13,81 +14,122 @@
         <div class="nhf-move-shade"></div>
         <div class="nhf-move-inner">
             <div>
-                <span class="nhf-move-eyebrow">@Content.P("home.footer.eyebrow")</span>
-                <h3>@Content.P("home.footer.title")</h3>
-                <p>@Content.P("home.footer.text")</p>
+                <span class="nhf-move-eyebrow">@(Project.IsMidFit ? "CONSISTENT PERFORMANCE" : Content.P("home.footer.eyebrow"))</span>
+                <h3>@(Project.IsMidFit ? "Transform your health every day" : Content.P("home.footer.title"))</h3>
+                <p>@(Project.IsMidFit ? "Every habit counts. Track your workouts, nutrition and recovery with certified 1-on-1 coaching." : Content.P("home.footer.text"))</p>
             </div>
             <div class="nhf-move-actions">
-                <a class="nhf-move-btn" href="/shop">Shop STAMIX <Icon Name="ArrowRight" Size="16" /></a>
-                <a class="nhf-move-link" href="/#how-to-use">See the daily ritual</a>
+                @if (Project.IsMidFit)
+                {
+                    <a class="nhf-move-btn" href="https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20book%20a%20consultation">Book Consultation <Icon Name="ArrowRight" Size="16" /></a>
+                    <a class="nhf-move-link" href="/admin">Admin Workspace</a>
+                }
+                else
+                {
+                    <a class="nhf-move-btn" href="/shop">Shop STAMIX <Icon Name="ArrowRight" Size="16" /></a>
+                    <a class="nhf-move-link" href="/#how-to-use">See the daily ritual</a>
+                }
             </div>
         </div>
     </div>
 
     <div class="nhf-main">
         <div class="nhf-brand">
-            <button type="button" class="nhf-logo" @onclick="GoTop" aria-label="Nura Herbex home">
-                <img src="_content/Nuraherbex.UI/images/logo-mark.png" alt="" />
-                <span><strong>NURA <em>HERBEX</em></strong><small>Ayurvedic Wellness</small></span>
+            <button type="button" class="nhf-logo" @onclick="GoTop" aria-label="@(Project.IsMidFit ? "MidFit home" : "Nura Herbex home")">
+                @if (Project.IsMidFit)
+                {
+                    <span style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:20px;box-shadow:0 3px 10px rgba(115,45,189,0.3);flex-shrink:0;">M</span>
+                    <span><strong>MID<em>FIT</em></strong><small>Fitness &amp; Wellness</small></span>
+                }
+                else
+                {
+                    <img src="_content/Nuraherbex.UI/images/logo-mark.png" alt="" />
+                    <span><strong>NURA <em>HERBEX</em></strong><small>Ayurvedic Wellness</small></span>
+                }
             </button>
-            <p>Whole-botanical wellness formulated with time-honoured Ayurvedic herbs, made in small batches and verified before it reaches you.</p>
+            <p>@(Project.IsMidFit ? "Personalized 1-on-1 fitness coaching, doctor-backed clinical evaluations, tailored nutrition planning, and everyday accountability." : "Whole-botanical wellness formulated with time-honoured Ayurvedic herbs, made in small batches and verified before it reaches you.")</p>
             <ul class="nhf-contact">
-                <li><Icon Name="Phone" Size="16" /><a href="tel:@SiteConfig.ContactPhone">@SiteConfig.ContactPhone</a></li>
-                <li><Icon Name="Mail" Size="16" /><a href="mailto:@SiteConfig.ContactEmail">@SiteConfig.ContactEmail</a></li>
-                <li><Icon Name="MapPin" Size="16" /><span>@SiteConfig.ContactAddress</span></li>
+                @if (Project.IsMidFit)
+                {
+                    <li><Icon Name="Phone" Size="16" /><a href="tel:919047479047">+91 9047479047</a></li>
+                    <li><Icon Name="Mail" Size="16" /><a href="mailto:care@medfits.in">care@medfits.in</a></li>
+                    <li><Icon Name="Lock" Size="16" /><a href="/admin">Team Admin Workspace</a></li>
+                }
+                else
+                {
+                    <li><Icon Name="Phone" Size="16" /><a href="tel:@SiteConfig.ContactPhone">@SiteConfig.ContactPhone</a></li>
+                    <li><Icon Name="Mail" Size="16" /><a href="mailto:@SiteConfig.ContactEmail">@SiteConfig.ContactEmail</a></li>
+                    <li><Icon Name="MapPin" Size="16" /><span>@SiteConfig.ContactAddress</span></li>
+                }
             </ul>
-            <div class="nhf-social" aria-label="Follow Nura Herbex">
+            <div class="nhf-social" aria-label="Social media">
                 <a href="@SiteConfig.Instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Icon Name="Instagram" Size="18" /></a>
                 <a href="@SiteConfig.Facebook" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Icon Name="Facebook" Size="18" /></a>
                 <a href="@SiteConfig.YouTube" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Icon Name="Youtube" Size="18" /></a>
             </div>
         </div>
 
-        <nav class="nhf-col" aria-label="Shop">
-            <h4>Shop</h4>
-            <a href="/shop">All products</a>
-            <a href="/products/stamix">STAMIX</a>
-            <a href="/shop">GUT 365</a>
-            <a href="/#bundles">Bundle &amp; save</a>
-            <a href="/track">Track an order</a>
+        <nav class="nhf-col" aria-label="@(Project.IsMidFit ? "Programs" : "Shop")">
+            <h4>@(Project.IsMidFit ? "Programs" : "Shop")</h4>
+            @if (Project.IsMidFit)
+            {
+                <a href="/#featured-products">MIDFIT 360</a>
+                <a href="/#featured-products">HYPERTROPHY</a>
+                <a href="https://wa.me/919047479047">Doctor Consultation</a>
+                <a href="/admin">Admin Workspace</a>
+            }
+            else
+            {
+                <a href="/shop">All products</a>
+                <a href="/products/stamix">STAMIX</a>
+                <a href="/shop">GUT 365</a>
+                <a href="/#bundles">Bundle &amp; save</a>
+                <a href="/track">Track an order</a>
+            }
         </nav>
 
         <nav class="nhf-col" aria-label="Company">
             <h4>Company</h4>
             <a href="/our-story">Our story</a>
-            <a href="/formulation">Our formulation</a>
-            <a href="/verify">Verify a batch</a>
-            <a href="/#reviews">Customer stories</a>
+            <a href="/#reviews">@(Project.IsMidFit ? "Member transformations" : "Customer stories")</a>
             <a href="/faq">FAQs</a>
             <a href="/contact">Contact &amp; support</a>
-            <a href="/quality">Quality &amp; manufacturing</a>
+            <a href="/admin">Workspace</a>
         </nav>
 
         <nav class="nhf-col" aria-label="Policies">
             <h4>Policies</h4>
             <a href="/terms">Terms &amp; Conditions</a>
             <a href="/privacy">Privacy Policy</a>
-            <a href="/shipping-policy">Shipping Policy</a>
-            <a href="/refund-policy">Refund &amp; Returns</a>
             <a href="/disclaimer">Disclaimer</a>
         </nav>
 
         <div class="nhf-col nhf-help">
             <h4>Need help?</h4>
-            <p>Our care team replies on working days, usually within one business day.</p>
-            <a class="nhf-cta" href="mailto:@SiteConfig.ContactEmail"><Icon Name="Mail" Size="16" /> Contact support</a>
+            <p>Our team replies on WhatsApp and email, usually within minutes.</p>
+            <a class="nhf-cta" href="https://wa.me/919047479047"><Icon Name="MessageSquare" Size="16" /> Chat on WhatsApp</a>
         </div>
     </div>
 
     <div class="nhf-assure">
-        <span><Icon Name="Truck" Size="17" /> Free shipping above ₹@SiteConfig.FreeShippingThreshold.ToString("N0")</span>
-        <span><Icon Name="Lock" Size="17" /> Secure, encrypted checkout</span>
-        <span><Icon Name="ShieldCheck" Size="17" /> Batch-verified quality</span>
-        <span><Icon Name="Leaf" Size="17" /> 100% plant-based formulas</span>
+        @if (Project.IsMidFit)
+        {
+            <span><Icon Name="Activity" Size="17" /> Certified 1-on-1 Fitness Coaches</span>
+            <span><Icon Name="ShieldCheck" Size="17" /> Doctor Clinical Consultations</span>
+            <span><Icon Name="Flame" Size="17" /> 100% Tailored Nutrition &amp; Workout</span>
+            <span><Icon Name="MessageSquare" Size="17" /> Daily WhatsApp Tracking</span>
+        }
+        else
+        {
+            <span><Icon Name="Truck" Size="17" /> Free shipping above ₹@SiteConfig.FreeShippingThreshold.ToString("N0")</span>
+            <span><Icon Name="Lock" Size="17" /> Secure, encrypted checkout</span>
+            <span><Icon Name="ShieldCheck" Size="17" /> Batch-verified quality</span>
+            <span><Icon Name="Leaf" Size="17" /> 100% plant-based formulas</span>
+        }
     </div>
 
     <div class="nhf-bottom">
-        <small>© @DateTime.Now.Year Nura Herbex. All rights reserved.</small>
+        <small>© @DateTime.Now.Year @(Project.IsMidFit ? "MidFit" : "Nura Herbex"). All rights reserved.</small>
         <ul class="nhf-pay" aria-label="Accepted payment methods">
             <li>UPI</li><li>Cards</li><li>Net Banking</li><li>Wallets</li>
         </ul>

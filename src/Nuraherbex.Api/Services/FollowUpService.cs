@@ -222,7 +222,38 @@ public class FollowUpService(
         }
 
         string message = "Follow-up completed";
-        if (r.Outcome is FollowUpOutcomes.NoAnswer or FollowUpOutcomes.Callback)
+        if (r.Outcome == FollowUpOutcomes.Callback)
+        {
+            var next = r.NextDueAt is { } n ? AsUtc(n) : AtTenAm(now, 1);
+            if (next <= now) return (false, "Choose a callback time in the future.");
+
+            lead.UpdatedAt = now;
+            lead.NoAnswerAttempts = 0;
+            lead.NoAnswerStartedAt = null;
+            lead.LastNoAnswerAt = null;
+
+            LeadStatus? prev = Enum.IsDefined(lead.Status) ? lead.Status : null;
+            lead.Status = LeadStatus.FollowUp;
+            db.LeadStatusHistory.Add(new LeadStatusHistory
+            {
+                LeadId = lead.Id,
+                FromStatus = prev,
+                ToStatus = LeadStatus.FollowUp,
+                Note = string.IsNullOrWhiteSpace(note) ? $"Callback scheduled for {FormatDue(next)}" : $"Callback for {FormatDue(next)}: {note}",
+                ChangedBy = completedBy,
+                CreatedAt = now,
+            });
+
+            var cleanTitle = item.Title.StartsWith("Retry: ", StringComparison.OrdinalIgnoreCase)
+                ? item.Title["Retry: ".Length..]
+                : item.Title;
+            var again = NewItem(lead, item.Type == FollowUpTypes.Order ? FollowUpTypes.Call : item.Type, cleanTitle, null, next, lead.AssignedToEmployeeId ?? item.AssignedToEmployeeId ?? actorId, FollowUpSource.Manual, completedBy, await ReminderDaysAsync());
+            again.OrderId = null;
+            await leads.CloseOpenManualFollowUpsAsync(lead.Id, "Replaced by scheduled callback", completedBy, again.Type);
+            db.FollowUps.Add(again);
+            message = $"Callback scheduled for {FormatDue(next)}.";
+        }
+        else if (r.Outcome == FollowUpOutcomes.NoAnswer)
         {
             lead.NoAnswerAttempts += 1;
             lead.NoAnswerStartedAt ??= now;

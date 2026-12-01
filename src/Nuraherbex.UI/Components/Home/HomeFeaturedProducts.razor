@@ -1,6 +1,7 @@
 @inject NavigationManager Nav
 @inject CartState Cart
 @inject CatalogState Catalog
+@inject ProjectState Project
 
 <section id="featured-products" class="nhp">
     <span class="nhp-orb o1" aria-hidden="true"></span>
@@ -9,11 +10,11 @@
     <div class="nhp-inner">
         <div class="nhp-head" data-nh-reveal>
             <div>
-                <span class="nh-eyebrow">OUR BESTSELLERS</span>
-                <h2 class="nhp-title">Featured <em>Products</em></h2>
-                <p class="nhp-sub">Two Ayurvedic formulas, one promise — pure whole-botanical wellness you can feel every day.</p>
+                <span class="nh-eyebrow">@(Project.IsMidFit ? "FEATURED PROTOCOLS" : "OUR BESTSELLERS")</span>
+                <h2 class="nhp-title">@(Project.IsMidFit ? "Fitness" : "Featured") <em>@(Project.IsMidFit ? "Programs" : "Products")</em></h2>
+                <p class="nhp-sub">@(Project.IsMidFit ? "Two specialized fitness protocols, one promise — science-backed body transformation and everyday energy." : "Two Ayurvedic formulas, one promise — pure whole-botanical wellness you can feel every day.")</p>
             </div>
-            <button @onclick='() => Nav.NavigateTo("/shop")' class="nh-view-all">
+            <button @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "/#consultation" : "/shop")' class="nh-view-all">
                 <span>View All</span>
                 <span style="font-weight: 800;">→</span>
             </button>
@@ -29,13 +30,15 @@
                         <span class="nhp-badge">@p.Badge</span>
                         <span class="nhp-glow" aria-hidden="true"></span>
                         <span class="nhp-ring" aria-hidden="true"></span>
-                        <a href="@("/catalog/" + Uri.EscapeDataString(p.Id))" tabindex="-1" aria-hidden="true"><img src="@p.Image" alt="@p.Name jar" class="nhp-jar" loading="lazy" /></a>
+                        <a href="@(Project.IsMidFit ? "#consultation" : "/catalog/" + Uri.EscapeDataString(p.Id))" tabindex="-1" aria-hidden="true">
+                            <img src="@p.Image" alt="@p.Name" class="nhp-jar" loading="lazy" />
+                        </a>
                         <span class="nhp-pill"><Icon Name="@p.PillIcon" Size="14" /> @p.Pill</span>
                     </div>
 
                     <div class="nhp-body">
                         <span class="nhp-cat">@p.Category</span>
-                        <h3 class="nhp-name"><a class="nh-title-link" href="@("/catalog/" + Uri.EscapeDataString(p.Id))">@p.Name</a></h3>
+                        <h3 class="nhp-name"><a class="nh-title-link" href="@(Project.IsMidFit ? "#consultation" : "/catalog/" + Uri.EscapeDataString(p.Id))">@p.Name</a></h3>
                         <p class="nhp-desc">@p.Desc</p>
 
                         <ul class="nhp-points">
@@ -67,18 +70,27 @@
                                 }
                                 else
                                 {
-                                    <Icon Name="ShoppingBag" Size="18" /><span>Add to Cart</span>
+                                    <Icon Name="ShoppingBag" Size="18" /><span>@(Project.IsMidFit ? "Enroll Now" : "Add to Cart")</span>
                                 }
                             </button>
-                            <button type="button" class="nhp-details" @onclick="() => Nav.NavigateTo(p.DetailsUrl)">
+                            <button type="button" class="nhp-details" @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20MidFit,%20I%20am%20interested%20in%20" + Uri.EscapeDataString(p.Name) : p.DetailsUrl)'>
                                 <span>Details</span><Icon Name="ArrowRight" Size="15" />
                             </button>
                         </div>
 
                         <ul class="nhp-assure" aria-label="Purchase assurances">
-                            <li><Icon Name="ShieldCheck" Size="14" /> Batch verified</li>
-                            <li><Icon Name="Lock" Size="14" /> Secure checkout</li>
-                            <li><Icon Name="Truck" Size="14" /> Tracked delivery</li>
+                            @if (Project.IsMidFit)
+                            {
+                                <li><Icon Name="ShieldCheck" Size="14" /> Certified Coaches</li>
+                                <li><Icon Name="Lock" Size="14" /> Doctor Consultation</li>
+                                <li><Icon Name="MessageSquare" Size="14" /> WhatsApp Support</li>
+                            }
+                            else
+                            {
+                                <li><Icon Name="ShieldCheck" Size="14" /> Batch verified</li>
+                                <li><Icon Name="Lock" Size="14" /> Secure checkout</li>
+                                <li><Icon Name="Truck" Size="14" /> Tracked delivery</li>
+                            }
                         </ul>
                     </div>
                 </article>
@@ -90,6 +102,22 @@
 @code {
     private sealed record Product(string Id, string Name, string Category, string Desc, string[] Points, string Serving, decimal Price,
         string Image, string Theme, string Badge, string Pill, string PillIcon, string CartName, string CartServing, string DetailsUrl, string CartImage);
+
+    private static readonly Product[] MidFitDefaults =
+    {
+        new("midfit-360", "MIDFIT 360", "Body Transformation & Health",
+            "12-week comprehensive fat loss, metabolic conditioning & clinical health blueprint.",
+            new[] { "Doctor-backed initial assessment", "Custom workout & diet blueprint", "Daily WhatsApp habit tracking" },
+            "12-Week Transformation · 1-on-1 Coach", 2499m,
+            "_content/Nuraherbex.UI/images/product-1.png", "nhp-gut", "Popular", "Doctor Backed", "Activity",
+            "MIDFIT 360 — Body Transformation Protocol", "12-Week Transformation Plan", "#consultation", "_content/Nuraherbex.UI/images/product-1.png"),
+        new("midfit-hypertrophy", "MIDFIT HYPERTROPHY", "Strength & Muscle Architecture",
+            "Targeted hypertrophy, progressive overload tracking & clean nutrition blueprint.",
+            new[] { "Tailored strength & muscle building", "Macro & high-protein diet roadmap", "Weekly form video evaluation" },
+            "12-Week Transformation · Strength Coach", 2999m,
+            "_content/Nuraherbex.UI/images/product-2.png", "nhp-stamix", "Elite", "Strength Protocol", "Flame",
+            "MIDFIT HYPERTROPHY — Muscle Protocol", "12-Week Transformation Plan", "#consultation", "_content/Nuraherbex.UI/images/product-2.png"),
+    };
 
     // Presentation only (artwork, theme, pill). Names, prices, copy and highlights come from the database via CatalogState.
     private static readonly Product[] Defaults =
@@ -114,6 +142,11 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (Project.IsMidFit)
+        {
+            Products = MidFitDefaults;
+            return;
+        }
         var live = await Catalog.GetAsync();
         if (live.Count == 0) return;
         Products = Defaults.Select(d =>

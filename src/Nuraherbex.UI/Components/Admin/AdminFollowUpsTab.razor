@@ -2,6 +2,7 @@
 @inject ApiClient Api
 @inject AdminSession AdminAuth
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <div class="ld fu">
 
@@ -178,9 +179,9 @@
 
     private string ExportFileName => Category switch
     {
-        "no_answer" => "nura-no-answer-followups",
-        "hot" or "interested" => "nura-hot-leads-followups",
-        _ => "nura-followups"
+        "no_answer" => Project.IsMidFit ? "medfit-no-answer-followups" : "nura-no-answer-followups",
+        "hot" or "interested" => Project.IsMidFit ? "medfit-hot-leads-followups" : "nura-hot-leads-followups",
+        _ => Project.IsMidFit ? "medfit-followups" : "nura-followups"
     };
 
     private string NewButtonText => Category switch

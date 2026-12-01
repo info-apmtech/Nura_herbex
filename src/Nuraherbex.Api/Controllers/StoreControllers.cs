@@ -17,10 +17,17 @@ namespace Nuraherbex.Api.Controllers;
 public class HealthController : ControllerBase
 {
     [HttpGet("health")]
-    public IActionResult Get() => Ok(new
+    public IActionResult Get([FromServices] IConfiguration config)
     {
-        status = "healthy", timestamp = DateTime.UtcNow, service = "Nura Herbex Stamix Ecommerce API", version = "1.0.0",
-    });
+        var isMidFit = ProjectConfig.IsMidFit(config["ProjectName"]);
+        return Ok(new
+        {
+            status = "healthy",
+            timestamp = DateTime.UtcNow,
+            service = isMidFit ? "MidFit Fitness Workspace API" : "Nura Herbex Stamix Ecommerce API",
+            version = "1.0.0",
+        });
+    }
 }
 
 [ApiController]
