@@ -1,5 +1,4 @@
 @inject ApiClient Api
-@inject NavigationManager Nav
 
 @* One follow-up task. Used on the Follow-ups page and inside a lead. *@
 <article class="@($"fu-card {(Item.Status != "pending" ? "is-closed" : Item.IsOverdue ? "is-overdue" : "")}")">
@@ -244,24 +243,12 @@
     {
         _busy = true;
         var outcome = _outcome;
-        var leadId = Item.LeadId;
         var res = await Api.AdminCompleteFollowUpAsync(Item.Id, new FollowUpCompleteRequest
         {
             Outcome = outcome, Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim(),
             NextDueAt = outcome == FollowUpOutcomes.Callback ? FuFmt.ToUtc(_next) : null,
         });
         await Finish(res);
-        if (res.Success)
-        {
-            if (outcome == FollowUpOutcomes.NotInterested)
-            {
-                Nav.NavigateTo($"/admin/leads?status={LeadBuckets.NotInterested}&open={leadId}");
-            }
-            else if (outcome == FollowUpOutcomes.Converted)
-            {
-                Nav.NavigateTo($"/admin/care?open={leadId}");
-            }
-        }
     }
 
     private async Task RescheduleAsync()

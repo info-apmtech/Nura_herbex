@@ -44,7 +44,11 @@
             <WhatsAppUsageBar @ref="_usageBar" />
         }
 
-        <div class="fu-chips six">
+        <div class="@(Project.IsMidFit ? "fu-chips six" : "fu-chips seven")">
+            @if (!Project.IsMidFit)
+            {
+                <button type="button" class="@ChipClass("all", "")" @onclick='() => SetScopeAsync("all")' title="All pending follow-ups"><b>@(_counts.Overdue + _counts.Today + _counts.Tomorrow + _counts.Later)</b><span>All</span></button>
+            }
             <button type="button" class="@ChipClass("overdue", "late")" @onclick='() => SetScopeAsync("overdue")' title="Due on an earlier day and still not done"><b>@_counts.Overdue</b><span>Overdue</span></button>
             <button type="button" class="@ChipClass("today", "today")" @onclick='() => SetScopeAsync("today")' title="Due today"><b>@_counts.Today</b><span>Today</span></button>
             <button type="button" class="@ChipClass("tomorrow", "")" @onclick='() => SetScopeAsync("tomorrow")' title="Due tomorrow"><b>@_counts.Tomorrow</b><span>Tomorrow</span></button>
@@ -195,6 +199,7 @@
     {
         "no_answer" => _scope switch
         {
+            "all" => "No pending unanswered retries",
             "overdue" => "No overdue unanswered retries",
             "today" => "No unanswered follow-ups due today",
             "tomorrow" => "No unanswered follow-ups due tomorrow",
@@ -204,6 +209,7 @@
         },
         "hot" or "interested" => _scope switch
         {
+            "all" => "No pending hot lead follow-ups",
             "overdue" => "No overdue hot leads",
             "today" => "No hot leads follow-ups due today",
             "tomorrow" => "No hot leads due tomorrow",
@@ -213,6 +219,7 @@
         },
         _ => _scope switch
         {
+            "all" => "No pending follow-ups",
             "overdue" => "Nothing is overdue",
             "today" => "You are all caught up for today",
             "tomorrow" => "Nothing is due tomorrow",
@@ -231,6 +238,7 @@
         "hot" or "interested" => "Leads showing strong purchase intent scheduled for follow-up will appear here.",
         _ => _scope switch
         {
+            "all" => "All overdue, today, tomorrow and upcoming follow-ups will appear here.",
             "overdue" => "Great — no follow-up has been missed.",
             "today" => "New work appears here when a task falls due.",
             "tomorrow" => "Follow-ups booked for tomorrow appear here.",
@@ -279,7 +287,8 @@
     private async Task LoadAsync(bool initial)
     {
         if (_view != "tasks" && !initial) return;
-        var res = await Api.AdminFollowUpsAsync(string.IsNullOrEmpty(_scope) ? "today" : _scope, _assignee, _type, priority: _priority, category: Category);
+        var scope = string.IsNullOrEmpty(_scope) ? "today" : _scope;
+        var res = await Api.AdminFollowUpsAsync(scope, _assignee, _type, priority: _priority, category: Category, take: (!Project.IsMidFit && scope == "all") ? 500 : 200);
         if (_cts.IsCancellationRequested) return;
         if (res.Success)
         {

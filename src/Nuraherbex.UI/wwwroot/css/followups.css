@@ -527,3 +527,6 @@ textarea.fu-input{height:auto;padding:9px 12px!important;resize:vertical;font-fa
 .fu-chips.six{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:1100px){.fu-chips.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.fu-chips.six{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fu-chips.seven{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:1200px){.fu-chips.seven{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.fu-chips.seven{grid-template-columns:repeat(2,minmax(0,1fr))}}
