@@ -434,7 +434,7 @@
                                         <span class="@($"ld-pill {CurrentStatus(lead)}")">@Label(CurrentStatus(lead))</span>
                                     }
                                     @if (lead.Priority == LeadPriorities.High) { <span class="ld-pill ld-prio-high">High</span> }
-                                    @if (lead.NoAnswerAttempts > 0) { <span class="ld-pill no-answer">Attempt @lead.NoAnswerAttempts/7</span> }
+                                    @if (lead.NoAnswerAttempts > 0 && CurrentStatus(lead) == LeadBuckets.NoAnswer) { <span class="ld-pill no-answer">Attempt @lead.NoAnswerAttempts/7</span> }
                                     @if (lead.OpenOrders > 0) { <span class="ld-pill ld-open" title="An order is not delivered yet"><Icon Name="Truck" Size="10" />On the way</span> }
                                     <span class="ld-src"><Icon Name="MessageCircle" Size="11" />@SourceLabel(lead.Source)@(string.IsNullOrEmpty(lead.SourceDetail) ? "" : " · " + lead.SourceDetail)</span>
                                     @if (lead.AssignedToEmployeeId is null && Everyone) { <span class="ld-pill ld-unowned">Unassigned</span> }
@@ -945,7 +945,7 @@
                             <div class="fu-list tight">
                                 @foreach (var fu in shownFu)
                                 {
-                                    <FollowUpCard @key="fu.Id" Item="fu" ShowLead="false" IsAdmin="Everyone" Team="_team" OnChanged="OnFollowUpChanged" />
+                                    <FollowUpCard @key="fu.Id" Item="fu" ShowLead="false" IsAdmin="Everyone" Team="_team" OnChanged="OnFollowUpChanged" OnMidFitConvert="StartMidFitConvertFromCard" />
                                 }
                             </div>
                             @if (closedFu.Count > 2) { <button type="button" class="ld-link" @onclick="() => _showAllFu = !_showAllFu">@(_showAllFu ? "Show fewer" : $"Show all {closedFu.Count} finished")</button> }
@@ -1078,7 +1078,8 @@
     <PaymentLinkDialog LeadId="payLead.Id"
                        LeadName="@payLead.Name"
                        LeadPhone="@payLead.Phone"
-                       OnClose="() => _showPaymentDialog = false"
+                       FollowUpId="_convertingFollowUpId"
+                       OnClose="() => { _showPaymentDialog = false; _convertingFollowUpId = null; }"
                        OnPaymentVerified="OnLeadPaymentVerifiedAsync" />
 }
 
@@ -1973,9 +1974,11 @@
 
     /// <summary>What to show for a lead: "no-answer" while status is NoAnswer or last follow-up got no answer, otherwise its status.</summary>
     private static string CurrentStatus(LeadDto l) =>
-        l.Status == LeadBuckets.NoAnswer || l.NoAnswerAttempts > 0 || (l.NoAnswer && l.Status is LeadStatuses.New or LeadStatuses.FollowUp)
-            ? LeadBuckets.NoAnswer
-            : l.Status;
+        l.Status is LeadStatuses.NotInterested or LeadStatuses.Interested or LeadStatuses.Converted
+            ? l.Status
+            : l.Status == LeadBuckets.NoAnswer || l.NoAnswerAttempts > 0 || (l.NoAnswer && l.Status is LeadStatuses.New or LeadStatuses.FollowUp)
+                ? LeadBuckets.NoAnswer
+                : l.Status;
 
     private void StartDetailsEdit(LeadDto lead)
     {
@@ -2052,21 +2055,36 @@
     {
         if (_selected?.Lead is not { } lead || status == CurrentStatus(lead)) return;
         _busy = true;
+        var previousIndex = VisibleLeads.FindIndex(x => x.Id == lead.Id);
         var res = status == LeadBuckets.NoAnswer
             ? await Api.AdminLeadNoAnswerAsync(lead.Id, new LeadNoAnswerRequest())
             : await Api.AdminLeadStatusAsync(lead.Id, new LeadStatusRequest { Status = status });
-        _toast = res.Message;
+        var toast = res.Message;
+        _toast = toast;
         if (res.Success && status == LeadStatuses.NotInterested)
         {
-            if (Mode != LeadViews.Leads)
+            // Stay on the current tab/screen (e.g. No Answer), refresh the list,
+            // and move straight to the next lead when this lead leaves the active list.
+            await LoadAsync(false);
+            if (_leads.Any(x => x.Id == lead.Id))
             {
-                Nav.NavigateTo($"/admin/leads?status={LeadBuckets.NotInterested}&open={lead.Id}");
-                _busy = false;
-                return;
+                await RefreshDetailAsync(lead.Id, keepNotes: true);
             }
-            _statusFilter = LeadBuckets.NotInterested;
-            await RefreshDetailAsync(lead.Id, keepNotes: true);
-            await LoadAsync(true);
+            else
+            {
+                var nextList = VisibleLeads;
+                if (nextList.Count > 0)
+                {
+                    var nextIndex = Math.Clamp(previousIndex < 0 ? 0 : previousIndex, 0, nextList.Count - 1);
+                    await OpenAsync(nextList[nextIndex].Id);
+                    _toast = toast;
+                }
+                else
+                {
+                    _selected = null;
+                    _editingDetails = false;
+                }
+            }
             _busy = false;
             return;
         }
@@ -2093,6 +2111,7 @@
     private bool _showConsultationDialog;
     private bool _showPaymentDialog;
     private bool _showOnboardingDialog;
+    private long? _convertingFollowUpId;
 
     private async Task OnConsultationBookedAsync()
     {
@@ -2102,12 +2121,21 @@
         await LoadAsync(false);
     }
 
+    private void StartMidFitConvertFromCard(FollowUpDto fu)
+    {
+        _convertingFollowUpId = fu.Id;
+        _showPaymentDialog = true;
+    }
+
     private async Task OnLeadPaymentVerifiedAsync(decimal amount)
     {
         _showPaymentDialog = false;
+        _convertingFollowUpId = null;
         if (_selected?.Lead is { } l)
         {
-            await Api.AdminLeadStatusAsync(l.Id, new LeadStatusRequest { Status = LeadStatuses.Converted });
+            _toast = $"Payment of ₹{amount:N0} verified and {l.Name} moved to Customer care. Book Onboarding Doctor Consultation.";
+            await RefreshDetailAsync(l.Id, keepNotes: true);
+            await LoadAsync(false);
             _showOnboardingDialog = true;
             StateHasChanged();
         }

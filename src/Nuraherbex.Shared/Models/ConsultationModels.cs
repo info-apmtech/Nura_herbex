@@ -135,3 +135,30 @@ public class MidFitAssessmentDto
     public string? Notes { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }
+
+public class MidFitPaymentLinkRequest
+{
+    public string PlanName { get; set; } = "1-Month Fitness & Nutrition Plan";
+    public decimal Amount { get; set; } = 2999;
+}
+
+public class MidFitPaymentLinkResponse : ApiResult
+{
+    public bool WhatsAppSent { get; set; }
+    public string? PaymentLinkText { get; set; }
+}
+
+public class MidFitConvertRequest
+{
+    public string PlanName { get; set; } = "1-Month Fitness & Nutrition Plan";
+    public decimal Amount { get; set; } = 2999;
+    public string PaymentReference { get; set; } = "";
+    public long? ConsultationId { get; set; }
+    public long? FollowUpId { get; set; }
+    public string? Notes { get; set; }
+}
+
+public class MidFitConvertResponse : ApiResult
+{
+    public string? OrderId { get; set; }
+}

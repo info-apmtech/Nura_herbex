@@ -130,6 +130,16 @@ public static class PageRules
         if (Is("/api/admin/ads")) return For(m, "campaigns"); // the controller limits "own records" to the person's leads and keeps Meta sync for everyone's-records
         if (Is("/api/admin/bulk-messages")) return For(m, "bulk_messages");
         if (Is("/api/admin/drive")) return For(m, "drive_files");
+        if (path == "/api/admin/consultations/slots" || path == "/api/admin/consultations/book")
+            return For(m, "leads", "interested", "care", "followups", "doctor_portal", "doctor_completed");
+        if (path == "/api/admin/consultations/doctor" || (path.StartsWith("/api/admin/consultations/") && path.EndsWith("/complete")))
+            return For(m, "doctor_portal");
+        if (path == "/api/admin/consultations/completed-from-doctor" || (path.StartsWith("/api/admin/consultations/") && path.EndsWith("/sales-followup")))
+            return For(m, "doctor_completed", "interested", "leads");
+        if (Is("/api/admin/consultations"))
+            return For(m, "doctor_portal", "doctor_completed", "leads", "interested");
+        if (path.StartsWith("/api/admin/leads/") && (path.EndsWith("/midfit-payment-link") || path.EndsWith("/midfit-convert")))
+            return For(m, "leads", "interested", "care", "followups", "doctor_completed");
         if (Is("/api/admin/leads")) return For(m, "leads", "interested", "care"); // the controller checks the page that fits the person (lead, hot lead or customer)
         if (Is("/api/admin/followups")) return For(m, "followups");
         if (Is("/api/admin/tasks")) return For(m, "tasks");

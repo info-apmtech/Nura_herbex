@@ -65,6 +65,79 @@
                 }
             }
 
+            @if (!Project.IsMidFit)
+            {
+                <article class="@($"mt-card {(_s.AutoReplyImageEnabled ? "" : "is-off")}")" style="border-color:#a7f3d0;background:#f0fdf4;">
+                    <header>
+                        <div>
+                            <strong>Welcome &amp; Auto-Reply Image / Meta Image Template</strong>
+                            <small>Sends an image (or approved Meta image template) together with the Welcome text whenever an end user messages on WhatsApp.</small>
+                        </div>
+                        <label class="em-switch" title="Include extra image or image template with automatic replies">
+                            <input type="checkbox" checked="@_s.AutoReplyImageEnabled" @onchange="e => { _s.AutoReplyImageEnabled = e.Value is true; _dirty = true; }" />
+                            <span class="em-track"><span class="em-knob"></span></span>
+                            <span class="em-switch-label">@(_s.AutoReplyImageEnabled ? "On" : "Off")</span>
+                        </label>
+                    </header>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px;">
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#1e293b;">
+                            <span>Approved Meta Template Name (optional)</span>
+                            <input class="fu-input" type="text" maxlength="120" placeholder="e.g. nuraimagetemplate" @bind="_s.AutoReplyImageTemplateName" @bind:event="oninput" @bind:after="() => _dirty = true" disabled="@(!_s.AutoReplyImageEnabled)" />
+                            <small style="font-weight:400;color:#64748b;">Use your Active template name from Meta WhatsApp Manager, or leave empty to send the image directly with the Welcome text as caption.</small>
+                        </label>
+
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#1e293b;">
+                            <span>Template Language</span>
+                            <input class="fu-input" type="text" maxlength="20" placeholder="en" @bind="_s.AutoReplyImageTemplateLanguage" @bind:event="oninput" @bind:after="() => _dirty = true" disabled="@(!_s.AutoReplyImageEnabled)" />
+                            <small style="font-weight:400;color:#64748b;">Matches Meta template language code (usually <code>en</code> or <code>en_US</code>).</small>
+                        </label>
+                    </div>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;">
+                        <label style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#1e293b;">
+                            <span>Public HTTPS Image URL (for direct image or dynamic header)</span>
+                            <input class="fu-input" type="url" maxlength="1000" placeholder="https://nuraapi.apmiot.com/api/library/..." @bind="_s.AutoReplyImageUrl" @bind:event="oninput" @bind:after="() => _dirty = true" disabled="@(!_s.AutoReplyImageEnabled)" />
+                        </label>
+
+                        <label class="ld-btn" style="cursor:pointer;margin-bottom:2px;">
+                            <Icon Name="Upload" Size="14" /> @(_uploadingImg ? "Uploading…" : "Upload Image")
+                            <InputFile OnChange="UploadAutoReplyImageAsync" accept=".jpg,.jpeg,.png" style="display:none" disabled="@(_busy || _uploadingImg || !_s.AutoReplyImageEnabled)" />
+                        </label>
+
+                        @if (_libraryImages.Count > 0)
+                        {
+                            <select class="fu-input" style="max-width:210px;margin-bottom:2px;" aria-label="Pick from File library" @onchange="OnPickLibraryImage" disabled="@(!_s.AutoReplyImageEnabled)">
+                                <option value="">Pick from File library…</option>
+                                @foreach (var img in _libraryImages)
+                                {
+                                    <option value="@img.Url" selected="@(img.Url == _s.AutoReplyImageUrl)">@img.Title</option>
+                                }
+                            </select>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_s.AutoReplyImageUrl))
+                    {
+                        <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
+                            <img src="@_s.AutoReplyImageUrl" alt="Auto-reply preview" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
+                            <small style="color:#065f46;">Preview loaded. Click <strong>Save messages</strong> at the top right to apply.</small>
+                        </div>
+                    }
+
+                    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;padding-top:10px;border-top:1px solid #d1fae5;font-size:12px;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="checkbox" checked="@_s.AutoReplyOnAnyMessage" @onchange="e => { _s.AutoReplyOnAnyMessage = e.Value is true; _dirty = true; }" disabled="@(!_s.AutoReplyImageEnabled)" />
+                            <span>Trigger Welcome + Image on <strong>any</strong> customer message (once every 12h)</span>
+                        </label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="checkbox" checked="@_s.AutoReplyImageAlsoAfterHours" @onchange="e => { _s.AutoReplyImageAlsoAfterHours = e.Value is true; _dirty = true; }" disabled="@(!_s.AutoReplyImageEnabled)" />
+                            <span>Also attach image/template during <strong>After-hours</strong> replies</span>
+                        </label>
+                    </div>
+                </article>
+            }
+
             <div class="mt-meta">
                 <Icon Name="Info" Size="15" />
                 <div>
@@ -158,18 +231,72 @@ I am {{3}} from our customer care team and I will look after you from here. Mess
 
 @code {
     private MessageTemplatesSettings? _s;
+    private List<LibraryFileDto> _libraryImages = new();
     private string _stage = MessageStages.New;
-    private bool _loading = true, _busy, _dirty, _ok;
+    private bool _loading = true, _busy, _uploadingImg, _dirty, _ok;
     private string? _message;
 
     protected override async Task OnInitializedAsync() => await ReloadAsync();
 
     private async Task ReloadAsync()
     {
-        var res = await Api.AdminMessageTemplatesAsync();
+        var tplTask = Api.AdminMessageTemplatesAsync();
+        var libTask = Api.AdminLibraryAsync();
+        await Task.WhenAll(tplTask, libTask);
+        var res = tplTask.Result;
         _s = res.Success ? res.Settings : null;
+        if (libTask.Result.Success)
+            _libraryImages = libTask.Result.Files.Where(f => f.Kind == LibraryKinds.Image).ToList();
         if (!res.Success) { _message = res.Message ?? "Could not load the messages."; _ok = false; }
         _dirty = false; _loading = false;
+    }
+
+    private void OnPickLibraryImage(ChangeEventArgs e)
+    {
+        if (_s is null) return;
+        var val = e.Value?.ToString();
+        if (!string.IsNullOrWhiteSpace(val))
+        {
+            _s.AutoReplyImageUrl = val;
+            _dirty = true;
+        }
+    }
+
+    private async Task UploadAutoReplyImageAsync(InputFileChangeEventArgs e)
+    {
+        if (_s is null || e.File is null) return;
+        _uploadingImg = true;
+        _message = null;
+        StateHasChanged();
+        try
+        {
+            await using var stream = e.File.OpenReadStream(5 * 1024 * 1024);
+            var title = System.IO.Path.GetFileNameWithoutExtension(e.File.Name);
+            var res = await Api.AdminLibraryUploadAsync(string.IsNullOrWhiteSpace(title) ? "WhatsApp Welcome Image" : title, "Auto-reply WhatsApp image", e.File.Name, e.File.ContentType, stream);
+            if (res.Success && res.File is not null)
+            {
+                _s.AutoReplyImageUrl = res.File.Url;
+                _dirty = true;
+                if (!_libraryImages.Any(x => x.Id == res.File.Id)) _libraryImages.Insert(0, res.File);
+                _message = "Image uploaded. Click Save messages to activate it.";
+                _ok = true;
+            }
+            else
+            {
+                _message = res.Message ?? "Could not upload image.";
+                _ok = false;
+            }
+        }
+        catch (IOException)
+        {
+            _message = "Please choose a JPG or PNG image smaller than 5 MB (WhatsApp attachment limit).";
+            _ok = false;
+        }
+        finally
+        {
+            _uploadingImg = false;
+            StateHasChanged();
+        }
     }
 
     private async Task SaveAsync()

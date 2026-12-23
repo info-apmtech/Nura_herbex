@@ -25,7 +25,8 @@ public partial class WhatsAppService(
     IOptions<WhatsAppOptions> options,
     ILogger<WhatsAppService> log,
     IConfiguration? config = null,
-    Microsoft.Extensions.Hosting.IHostEnvironment? env = null)
+    Microsoft.Extensions.Hosting.IHostEnvironment? env = null,
+    MessageTemplateService? templates = null)
 {
     private readonly WhatsAppOptions _o = options.Value;
     private bool IsMidFit => ProjectConfig.IsMidFit(config?["ProjectName"]);
@@ -206,18 +207,34 @@ public partial class WhatsAppService(
             return;
         }
 
+        MessageTemplatesSettings? templateSettings = null;
+        if (templates is not null)
+        {
+            try { templateSettings = await templates.GetAsync(); }
+            catch (Exception ex) { log.LogWarning(ex, "[WhatsApp] Could not load message template settings"); }
+        }
+
         var sentAway = false;
         if (_o.CanSend)
         {
-            try { if (await leads.AfterHoursReplyAsync(lead) is { } away) sentAway = await SendTextAsync(from, away, null, "auto"); }
+            try
+            {
+                if (await leads.AfterHoursReplyAsync(lead) is { } away)
+                {
+                    sentAway = await SendTextAsync(from, away, null, "auto");
+                    if (sentAway && !IsMidFit && templateSettings is { AutoReplyImageEnabled: true, AutoReplyImageAlsoAfterHours: true })
+                        await SendAutoReplyExtraImageAsync(from, templateSettings, caption: null);
+                }
+            }
             catch (Exception ex) { log.LogWarning(ex, "[WhatsApp] After-hours reply failed for {Phone}", from); }
         }
 
         // The after-hours message already greeted them, so a greeting on top would be a second, redundant message.
         var greetingOnly = (body ?? "").Trim().ToLowerInvariant() is "hi" or "hello" or "hey" or "help";
-        if (_o.AutoReplyEnabled && _o.CanSend && type is "text" or "button" or "interactive" && !(sentAway && greetingOnly))
+        var allowAnyInbound = !IsMidFit && (templateSettings?.AutoReplyOnAnyMessage ?? false) && !sentAway;
+        if (_o.AutoReplyEnabled && _o.CanSend && type is "text" or "button" or "interactive" && (!(sentAway && greetingOnly) || allowAnyInbound))
         {
-            try { await AutoReplyAsync(from, body ?? "", lead); }
+            try { await AutoReplyAsync(from, body ?? "", lead, sentAway, templateSettings); }
             catch (Exception ex) { log.LogWarning(ex, "[WhatsApp] Auto-reply failed for {Phone}", from); }
         }
     }
@@ -394,7 +411,7 @@ public partial class WhatsAppService(
     /// Leads get a professional greeting and never order tracking. A paying customer can send "track" while an order is on its way
     /// (once it is delivered they get a short note instead). Typing an order id always returns that order, as before.
     /// </summary>
-    private async Task AutoReplyAsync(string phone, string text, Lead lead)
+    private async Task AutoReplyAsync(string phone, string text, Lead lead, bool sentAway = false, MessageTemplatesSettings? settings = null)
     {
         var lowered = text.Trim().ToLowerInvariant();
         var match = OrderIdRegex().Match(text);
@@ -408,7 +425,6 @@ public partial class WhatsAppService(
 
         var wantsTrack = lowered is "track" or "status" or "order" or "my order" or "where is my order";
         var wantsGreeting = lowered is "hi" or "hello" or "hey" or "help";
-        if (!wantsTrack && !wantsGreeting) return;
 
         var who = await leads.AudienceAsync(lead);
         if (wantsTrack && who.IsCustomer)
@@ -416,7 +432,111 @@ public partial class WhatsAppService(
             if (who.OpenOrder is { } open) { await SendTextAsync(phone, BuildStatusText(open), open.Id); return; }
             if (who.LatestOrder is { } last && await leads.DeliveredReplyAsync(lead, last) is { } delivered) { await SendTextAsync(phone, delivered, last.Id); return; }
         }
-        if (await leads.GreetingAsync(lead) is { } greeting) await SendTextAsync(phone, greeting);
+
+        if (sentAway) return;
+
+        var triggerGreeting = wantsGreeting;
+        if (!triggerGreeting && !IsMidFit && (settings?.AutoReplyOnAnyMessage ?? false))
+        {
+            var since = DateTime.UtcNow.AddHours(-12);
+            var recentAuto = await db.WhatsAppMessages.AsNoTracking()
+                .AnyAsync(m => m.LeadId == lead.Id && m.Direction == "outbound" && m.SentBy == "auto" && m.CreatedAt >= since);
+            triggerGreeting = !recentAuto;
+        }
+
+        if (!triggerGreeting) return;
+
+        if (await leads.GreetingAsync(lead) is not { } greeting) return;
+
+        if (!IsMidFit && settings is { AutoReplyImageEnabled: true }
+            && (!string.IsNullOrWhiteSpace(settings.AutoReplyImageUrl) || !string.IsNullOrWhiteSpace(settings.AutoReplyImageTemplateName)))
+        {
+            await SendGreetingWithImageAsync(phone, greeting, settings);
+        }
+        else
+        {
+            await SendTextAsync(phone, greeting, null, "auto");
+        }
+    }
+
+    private async Task SendGreetingWithImageAsync(string phone, string greeting, MessageTemplatesSettings settings)
+    {
+        var hasImageUrl = !string.IsNullOrWhiteSpace(settings.AutoReplyImageUrl);
+        var hasTemplate = !string.IsNullOrWhiteSpace(settings.AutoReplyImageTemplateName);
+
+        if (hasTemplate)
+        {
+            await SendTextAsync(phone, greeting, null, "auto");
+            var tplName = settings.AutoReplyImageTemplateName!.Trim();
+            var tplOk = await SendTemplateAsync(
+                phone,
+                tplName,
+                [],
+                sentBy: "auto",
+                preview: $"[template:{tplName}]",
+                headerImageUrl: hasImageUrl ? settings.AutoReplyImageUrl!.Trim() : null,
+                languageCode: settings.AutoReplyImageTemplateLanguage);
+            if (!tplOk && hasImageUrl)
+            {
+                // If Meta template uses a static media header saved in Meta Manager, retry without dynamic header parameter.
+                tplOk = await SendTemplateAsync(
+                    phone,
+                    tplName,
+                    [],
+                    sentBy: "auto",
+                    preview: $"[template:{tplName}]",
+                    headerImageUrl: null,
+                    languageCode: settings.AutoReplyImageTemplateLanguage);
+            }
+            if (!tplOk && hasImageUrl)
+                await SendImageAsync(phone, settings.AutoReplyImageUrl!.Trim(), caption: null, sentBy: "auto");
+            return;
+        }
+
+        if (hasImageUrl)
+        {
+            var imgOk = await SendImageAsync(phone, settings.AutoReplyImageUrl!.Trim(), caption: greeting, sentBy: "auto");
+            if (!imgOk) await SendTextAsync(phone, greeting, null, "auto");
+            return;
+        }
+
+        await SendTextAsync(phone, greeting, null, "auto");
+    }
+
+    private async Task SendAutoReplyExtraImageAsync(string phone, MessageTemplatesSettings settings, string? caption)
+    {
+        var hasImageUrl = !string.IsNullOrWhiteSpace(settings.AutoReplyImageUrl);
+        var hasTemplate = !string.IsNullOrWhiteSpace(settings.AutoReplyImageTemplateName);
+
+        if (hasTemplate)
+        {
+            var tplName = settings.AutoReplyImageTemplateName!.Trim();
+            var tplOk = await SendTemplateAsync(
+                phone,
+                tplName,
+                [],
+                sentBy: "auto",
+                preview: $"[template:{tplName}]",
+                headerImageUrl: hasImageUrl ? settings.AutoReplyImageUrl!.Trim() : null,
+                languageCode: settings.AutoReplyImageTemplateLanguage);
+            if (!tplOk && hasImageUrl)
+            {
+                tplOk = await SendTemplateAsync(
+                    phone,
+                    tplName,
+                    [],
+                    sentBy: "auto",
+                    preview: $"[template:{tplName}]",
+                    headerImageUrl: null,
+                    languageCode: settings.AutoReplyImageTemplateLanguage);
+            }
+            if (!tplOk && hasImageUrl)
+                await SendImageAsync(phone, settings.AutoReplyImageUrl!.Trim(), caption: caption, sentBy: "auto");
+            return;
+        }
+
+        if (hasImageUrl)
+            await SendImageAsync(phone, settings.AutoReplyImageUrl!.Trim(), caption: caption, sentBy: "auto");
     }
 
     public static string BuildStatusText(Order o)
@@ -450,6 +570,22 @@ public partial class WhatsAppService(
             type = "text", text = new { preview_url = false, body = text },
         }, "text", text, orderId, sentBy);
 
+    public Task<bool> SendImageAsync(string phone, string imageUrl, string? caption = null, string? orderId = null, string? sentBy = null)
+    {
+        var media = new Dictionary<string, object?> { ["link"] = imageUrl };
+        if (!string.IsNullOrWhiteSpace(caption)) media["caption"] = caption.Trim();
+        var payload = new Dictionary<string, object?>
+        {
+            ["messaging_product"] = "whatsapp",
+            ["recipient_type"] = "individual",
+            ["to"] = NormalizePhone(phone),
+            ["type"] = "image",
+            ["image"] = media,
+        };
+        var body = string.IsNullOrWhiteSpace(caption) ? $"🖼️ {imageUrl}" : $"🖼️ {caption.Trim()}";
+        return SendAsync(phone, payload, "image", body, orderId, sentBy);
+    }
+
     /// <summary>
     /// Sends a library file as a WhatsApp document, video or image that Meta fetches from <paramref name="url"/> (it must be a public https link).
     /// Only allowed inside the 24-hour window, like any free-form message.
@@ -469,16 +605,53 @@ public partial class WhatsAppService(
     }
 
     /// <param name="preview">The message as the customer reads it, shown in the chat. Without it the chat shows the values.</param>
-    public Task<bool> SendTemplateAsync(string phone, string template, IEnumerable<string> bodyParams, string? orderId = null, string? sentBy = null, string? preview = null) =>
-        SendAsync(phone, new
+    public Task<bool> SendTemplateAsync(
+        string phone,
+        string template,
+        IEnumerable<string> bodyParams,
+        string? orderId = null,
+        string? sentBy = null,
+        string? preview = null,
+        string? headerImageUrl = null,
+        string? languageCode = null)
+    {
+        var components = new List<object>();
+        if (!string.IsNullOrWhiteSpace(headerImageUrl))
         {
-            messaging_product = "whatsapp", to = NormalizePhone(phone), type = "template",
-            template = new
+            components.Add(new
             {
-                name = template, language = new { code = _o.TemplateLanguage },
-                components = new[] { new { type = "body", parameters = bodyParams.Select(p => new { type = "text", text = p }).ToArray() } },
-            },
-        }, "template", $"[template:{template}] {preview ?? string.Join(" | ", bodyParams)}", orderId, sentBy);
+                type = "header",
+                parameters = new object[]
+                {
+                    new { type = "image", image = new { link = headerImageUrl.Trim() } },
+                },
+            });
+        }
+        var bodyList = bodyParams.ToList();
+        if (bodyList.Count > 0)
+        {
+            components.Add(new
+            {
+                type = "body",
+                parameters = bodyList.Select(p => (object)new { type = "text", text = p }).ToArray(),
+            });
+        }
+
+        var tpl = new Dictionary<string, object?>
+        {
+            ["name"] = template,
+            ["language"] = new { code = string.IsNullOrWhiteSpace(languageCode) ? _o.TemplateLanguage : languageCode.Trim() },
+        };
+        if (components.Count > 0) tpl["components"] = components;
+
+        return SendAsync(phone, new
+        {
+            messaging_product = "whatsapp",
+            to = NormalizePhone(phone),
+            type = "template",
+            template = tpl,
+        }, "template", $"[template:{template}] {preview ?? string.Join(" | ", bodyList)}", orderId, sentBy);
+    }
 
     // ---------------------------------------------------------------------
     // Monthly sending limit (admin-controlled)

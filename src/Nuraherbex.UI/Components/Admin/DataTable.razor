@@ -36,6 +36,7 @@
         }
         <span class="dt-spacer"></span>
         <span class="dt-count">@Filtered.Count.ToString("N0") @(Filtered.Count == 1 ? "record" : "records")@(Filtered.Count != Items.Count ? $" of {Items.Count:N0}" : "")</span>
+        @ExportActions
         @if (Exportable)
         {
             <div class="dt-export">
@@ -144,6 +145,8 @@
     [Parameter] public string EmptyText { get; set; } = "No records yet.";
     [Parameter] public string ActionsHeader { get; set; } = "Actions";
     [Parameter] public RenderFragment? Toolbar { get; set; }
+    [Parameter] public RenderFragment? ExportActions { get; set; }
+    public IReadOnlyList<TItem> CurrentFiltered => Filtered;
     [Parameter] public RenderFragment<TItem>? RowActions { get; set; }
     [Parameter] public Func<TItem, string>? RowClass { get; set; }
     [Parameter] public EventCallback<TItem> OnRowClick { get; set; }

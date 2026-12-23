@@ -120,12 +120,12 @@
                 @foreach (var g in PageItems.GroupBy(i => FuFmt.Local(i.DueAt).Date))
                 {
                     <h4 class="fu-day">@FuFmt.DayHeading(g.First().DueAt) <small>@g.Count()</small></h4>
-                    @foreach (var i in g) { <FollowUpCard @key="i.Id" Item="i" IsAdmin="Everyone" Team="_team" OnChanged="OnChanged" OnOpenLead="OpenLead" /> }
+                    @foreach (var i in g) { <FollowUpCard @key="i.Id" Item="i" IsAdmin="Everyone" Team="_team" OnChanged="OnChanged" OnOpenLead="OpenLead" OnMidFitConvert="StartMidFitConvert" /> }
                 }
             }
             else
             {
-                @foreach (var i in PageItems) { <FollowUpCard @key="i.Id" Item="i" IsAdmin="Everyone" Team="_team" OnChanged="OnChanged" OnOpenLead="OpenLead" /> }
+                @foreach (var i in PageItems) { <FollowUpCard @key="i.Id" Item="i" IsAdmin="Everyone" Team="_team" OnChanged="OnChanged" OnOpenLead="OpenLead" OnMidFitConvert="StartMidFitConvert" /> }
             }
         </div>
         <Pager Total="@_items.Count" @bind-Page="_page" @bind-PageSize="_size" Label="follow-ups" />
@@ -135,6 +135,26 @@
 @if (_composer)
 {
     <FollowUpComposer IsAdmin="Everyone" Team="_team" OnClose="() => _composer = false" OnCreated="OnCreated" />
+}
+
+@if (_convertFollowUp is { } cfu)
+{
+    <PaymentLinkDialog LeadId="cfu.LeadId"
+                       LeadName="@cfu.LeadName"
+                       LeadPhone="@cfu.LeadPhone"
+                       FollowUpId="cfu.Id"
+                       OnClose="() => _convertFollowUp = null"
+                       OnPaymentVerified="OnMidFitPaymentVerifiedAsync" />
+}
+
+@if (_onboardingFollowUp is { } ofu)
+{
+    <ConsultationSlotDialog LeadId="ofu.LeadId"
+                            LeadName="@ofu.LeadName"
+                            LeadPhone="@ofu.LeadPhone"
+                            Type="ConsultationType.PaidOnboarding"
+                            OnClose="CloseMidFitOnboardingAsync"
+                            OnBooked="OnMidFitOnboardingBookedAsync" />
 }
 
 @code {
@@ -344,6 +364,37 @@
     private async Task OnChanged(string? message) { _toast = message; await LoadAsync(false); if (_usageBar is not null) await _usageBar.RefreshAsync(); }
 
     private async Task OnCreated(string? message) { _composer = false; _toast = message; await LoadAsync(false); }
+
+    private FollowUpDto? _convertFollowUp;
+    private FollowUpDto? _onboardingFollowUp;
+
+    private void StartMidFitConvert(FollowUpDto item)
+    {
+        _convertFollowUp = item;
+    }
+
+    private async Task OnMidFitPaymentVerifiedAsync(decimal amount)
+    {
+        if (_convertFollowUp is null) return;
+        var item = _convertFollowUp;
+        _convertFollowUp = null;
+        _onboardingFollowUp = item;
+        _toast = $"Payment of ₹{amount:N0} verified for {item.LeadName}. Please book Onboarding Doctor Consultation.";
+        await LoadAsync(false);
+    }
+
+    private async Task CloseMidFitOnboardingAsync()
+    {
+        _onboardingFollowUp = null;
+        await LoadAsync(false);
+    }
+
+    private async Task OnMidFitOnboardingBookedAsync()
+    {
+        _onboardingFollowUp = null;
+        _toast = "Payment verified and Onboarding Doctor Consultation booked successfully!";
+        await LoadAsync(false);
+    }
 
     private void OpenLead(long id) => Nav.NavigateTo($"/admin/leads?open={id}");
 

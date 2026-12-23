@@ -90,8 +90,26 @@ public class MessageTemplateService(NuraDbContext db, IConfiguration? config = n
             items.Add(new MessageTemplateDto { Key = string.IsNullOrWhiteSpace(t.Key) ? "reply-" + Guid.NewGuid().ToString("N")[..8] : t.Key, Group = "reply", Stage = t.Stage, Title = title, Body = body, Enabled = true });
         }
 
+        var imageUrl = string.IsNullOrWhiteSpace(r.AutoReplyImageUrl) ? null : r.AutoReplyImageUrl.Trim();
+        if (imageUrl is not null && (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var u) || !string.Equals(u.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+            return "Enter a valid public https:// URL for the auto-reply image (or leave it empty).";
+
+        var tplName = string.IsNullOrWhiteSpace(r.AutoReplyImageTemplateName) ? null : r.AutoReplyImageTemplateName.Trim();
+        var tplLang = string.IsNullOrWhiteSpace(r.AutoReplyImageTemplateLanguage) ? "en" : r.AutoReplyImageTemplateLanguage.Trim();
+
         var approved = r.ApprovedMetaTemplates.Where(n => MetaTemplates.Find(n) is not null).Distinct().ToList();
-        var json = JsonSerializer.Serialize(new MessageTemplatesSettings { AfterHoursEnabled = r.AfterHoursEnabled, Items = items, ApprovedMetaTemplates = approved }, NuraJson.Options);
+        var json = JsonSerializer.Serialize(new MessageTemplatesSettings
+        {
+            AfterHoursEnabled = r.AfterHoursEnabled,
+            AutoReplyImageEnabled = r.AutoReplyImageEnabled,
+            AutoReplyImageUrl = imageUrl,
+            AutoReplyImageTemplateName = tplName,
+            AutoReplyImageTemplateLanguage = tplLang,
+            AutoReplyOnAnyMessage = r.AutoReplyOnAnyMessage,
+            AutoReplyImageAlsoAfterHours = r.AutoReplyImageAlsoAfterHours,
+            Items = items,
+            ApprovedMetaTemplates = approved,
+        }, NuraJson.Options);
         var row = await db.SiteSettings.FirstOrDefaultAsync(s => s.Key == Key);
         if (row is null) db.SiteSettings.Add(new SiteSetting { Key = Key, Value = json });
         else { row.Value = json; row.UpdatedAt = DateTime.UtcNow; }

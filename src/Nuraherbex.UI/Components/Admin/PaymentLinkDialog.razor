@@ -26,7 +26,7 @@
         <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px;">
             <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#334155;">
                 <span>Select Membership Program</span>
-                <select @bind="_plan" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+                <select value="@_plan" @onchange="OnPlanChanged" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
                     <option value="1-Month Fitness & Nutrition Plan">1-Month Fitness & Nutrition Plan (₹2,999)</option>
                     <option value="3-Month Transformation Program">3-Month Transformation Program (₹6,999)</option>
                     <option value="6-Month Complete Health Coaching">6-Month Complete Health Coaching (₹11,999)</option>
@@ -36,40 +36,41 @@
 
             <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#334155;">
                 <span>Plan Amount (₹)</span>
-                <input type="number" @bind="_amount" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+                <input type="number" min="1" @bind="_amount" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
             </label>
 
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                     <span style="font-size:12px;font-weight:600;color:#0f172a;">Payment Link Status</span>
                     <span style="font-size:11px;font-weight:700;color:#ea580c;background:#fff7ed;padding:2px 8px;border-radius:6px;border:1px solid #ffedd5;">
-                        @(_linkGenerated ? "Link Sent to WhatsApp" : "Ready to Send")
+                        @(_linkGenerated ? (_waSent ? "Sent to WhatsApp" : "Prepared") : "Ready to Send")
                     </span>
                 </div>
                 
                 @if (!_linkGenerated)
                 {
-                    <button type="button" class="admin-btn admin-btn-small" style="width:100%;justify-content:center;gap:6px;background:#f8fafc;" @onclick="GeneratePaymentLink">
-                        <Icon Name="Link" Size="14" /> Generate & Send Payment Link (UPI / Razorpay / PayU)
+                    <button type="button" class="admin-btn admin-btn-small" style="width:100%;justify-content:center;gap:6px;background:#f8fafc;" @onclick="GeneratePaymentLinkAsync" disabled="@(_sendingLink || _verifying)">
+                        <Icon Name="@(_sendingLink ? "RefreshCw" : "Link")" Size="14" Class="@(_sendingLink ? "animate-spin" : "")" />
+                        <span>@(_sendingLink ? "Sending Payment Message…" : "Generate & Send Payment Link (UPI / Razorpay / PayU)")</span>
                     </button>
                 }
                 else
                 {
-                    <div style="font-size:11px;color:#166534;background:#f0fdf4;padding:8px;border-radius:6px;border:1px solid #bbf7d0;word-break:break-all;">
-                        🔗 Payment link sent to +@LeadPhone. Awaiting confirmation.
+                    <div style="font-size:11px;color:@(_waSent ? "#166534" : "#9a3412");background:@(_waSent ? "#f0fdf4" : "#fff7ed");padding:8px;border-radius:6px;border:1px solid @(_waSent ? "#bbf7d0" : "#fed7aa");word-break:break-word;">
+                        @_linkStatusMessage
                     </div>
                 }
             </div>
 
             <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#334155;">
-                <span>Transaction / Payment Reference ID</span>
-                <input type="text" @bind="_txnRef" placeholder="e.g. UPI-REF-9028312 or PayU ID" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+                <span>Transaction / Payment Reference ID *</span>
+                <input type="text" @bind="_txnRef" @bind:event="oninput" placeholder="e.g. UPI-REF-9028312 or PayU ID" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
             </label>
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:14px;border-top:1px solid #f1f5f9;">
             <button type="button" class="admin-btn" @onclick="Close" disabled="@_verifying">Cancel</button>
-            <button type="button" class="admin-btn admin-btn-primary" style="background:#10b981 !important;border-color:#10b981 !important;color:#fff !important;" @onclick="VerifyAndProceedAsync" disabled="@_verifying">
+            <button type="button" class="admin-btn admin-btn-primary" style="background:#10b981 !important;border-color:#10b981 !important;color:#fff !important;" @onclick="VerifyAndProceedAsync" disabled="@(_verifying || string.IsNullOrWhiteSpace(_txnRef) || _amount <= 0)">
                 @if (_verifying)
                 {
                     <Icon Name="RefreshCw" Size="14" Class="animate-spin" />
@@ -89,6 +90,8 @@
     [Parameter] public long LeadId { get; set; }
     [Parameter] public string LeadName { get; set; } = "";
     [Parameter] public string LeadPhone { get; set; } = "";
+    [Parameter] public long? ConsultationId { get; set; }
+    [Parameter] public long? FollowUpId { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<decimal> OnPaymentVerified { get; set; }
 
@@ -96,24 +99,85 @@
     private decimal _amount = 2999;
     private string _txnRef = "";
     private bool _linkGenerated;
+    private bool _waSent;
+    private string _linkStatusMessage = "";
+    private bool _sendingLink;
     private bool _verifying;
     private string? _error;
 
-    private void GeneratePaymentLink()
+    private void OnPlanChanged(ChangeEventArgs e)
     {
-        _linkGenerated = true;
+        _plan = e.Value?.ToString() ?? "1-Month Fitness & Nutrition Plan";
+        _amount = _plan switch
+        {
+            "1-Month Fitness & Nutrition Plan" => 2999,
+            "3-Month Transformation Program" => 6999,
+            "6-Month Complete Health Coaching" => 11999,
+            _ => _amount > 0 ? _amount : 2999,
+        };
+    }
+
+    private async Task GeneratePaymentLinkAsync()
+    {
+        if (_amount <= 0) { _error = "Enter a valid plan amount greater than ₹0."; return; }
+        _sendingLink = true;
+        _error = null;
+        StateHasChanged();
+        try
+        {
+            var res = await Api.AdminMidFitSendPaymentLinkAsync(LeadId, new MidFitPaymentLinkRequest
+            {
+                PlanName = _plan,
+                Amount = _amount,
+            });
+            if (res.Success)
+            {
+                _linkGenerated = true;
+                _waSent = res.WhatsAppSent;
+                _linkStatusMessage = res.Message ?? "Payment instructions ready.";
+            }
+            else
+            {
+                _error = res.Message ?? "Could not send payment link.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _sendingLink = false;
+            StateHasChanged();
+        }
     }
 
     private async Task VerifyAndProceedAsync()
     {
+        if (_amount <= 0) { _error = "Enter a valid membership amount."; return; }
+        if (string.IsNullOrWhiteSpace(_txnRef)) { _error = "Enter the Transaction / Payment Reference ID first."; return; }
+
         _verifying = true;
         _error = null;
         StateHasChanged();
         try
         {
-            // Simulate/execute payment verification
-            await Task.Delay(300);
-            await OnPaymentVerified.InvokeAsync(_amount);
+            var res = await Api.AdminMidFitConvertAsync(LeadId, new MidFitConvertRequest
+            {
+                PlanName = _plan,
+                Amount = _amount,
+                PaymentReference = _txnRef.Trim(),
+                ConsultationId = ConsultationId,
+                FollowUpId = FollowUpId,
+            });
+            if (res.Success)
+            {
+                await OnPaymentVerified.InvokeAsync(_amount);
+            }
+            else
+            {
+                _error = res.Message ?? "Failed to verify payment and convert member.";
+            }
         }
         catch (Exception ex)
         {

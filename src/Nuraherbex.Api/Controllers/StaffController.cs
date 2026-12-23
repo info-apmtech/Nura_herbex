@@ -728,6 +728,35 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
         return Ok(new ApiResult { Success = true, Message = "Status updated" });
     }
 
+    private async Task<Lead?> FindLeadForMidFitActionAsync(long id)
+    {
+        var lead = await db.Leads.FirstOrDefaultAsync(l => l.Id == id);
+        if (lead is null) return null;
+        var page = PageOf(lead);
+        var hasPageRight = Level(page) >= 1 || Level("followups") >= 1 || Level("doctor_completed") >= 1;
+        if (!hasPageRight) return null;
+        var canAllAny = CanAll(page) || CanAll("followups") || CanAll("doctor_completed");
+        return !canAllAny && lead.AssignedToEmployeeId != MyId && lead.PendingTransferToEmployeeId != MyId ? null : lead;
+    }
+
+    [HttpPost("leads/{id:long}/midfit-payment-link")]
+    public async Task<IActionResult> MidFitPaymentLink(long id, [FromBody] MidFitPaymentLinkRequest r, [FromServices] ConsultationService consultations)
+    {
+        var lead = await FindLeadForMidFitActionAsync(id);
+        if (lead is null) return NoLead();
+        var res = await consultations.SendMidFitPaymentLinkAsync(id, r, MyName);
+        return res.Success ? Ok(res) : BadRequest(res);
+    }
+
+    [HttpPost("leads/{id:long}/midfit-convert")]
+    public async Task<IActionResult> MidFitConvert(long id, [FromBody] MidFitConvertRequest r, [FromServices] ConsultationService consultations)
+    {
+        var lead = await FindLeadForMidFitActionAsync(id);
+        if (lead is null) return NoLead();
+        var res = await consultations.ConvertMidFitMemberAsync(id, r, MyId, MyName);
+        return res.Success ? Ok(res) : BadRequest(res);
+    }
+
     /// <summary>"No answer": logs the attempt and books a retry (tomorrow 10 am unless a time is given). The lead moves to the No answer tab.</summary>
     [HttpPost("leads/{id:long}/no-answer")]
     public async Task<IActionResult> LeadNoAnswer(long id, LeadNoAnswerRequest r, [FromServices] FollowUpService followUps)

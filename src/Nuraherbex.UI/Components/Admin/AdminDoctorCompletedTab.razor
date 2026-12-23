@@ -110,6 +110,7 @@ else
     <PaymentLinkDialog LeadId="pc.LeadId"
                        LeadName="@pc.LeadName"
                        LeadPhone="@pc.LeadPhone"
+                       ConsultationId="pc.Id"
                        OnClose="() => _paymentConsultation = null"
                        OnPaymentVerified="OnPaymentVerifiedAsync" />
 }
@@ -291,26 +292,14 @@ else
         _paymentConsultation = c;
     }
 
-    private async Task OnPaymentVerifiedAsync(decimal amount)
+    private void OnPaymentVerifiedAsync(decimal amount)
     {
         if (_paymentConsultation is null) return;
         var c = _paymentConsultation;
         _paymentConsultation = null;
-        try
-        {
-            var req = new SalesFollowUpRequest
-            {
-                Outcome = "converted",
-                MembershipAmount = amount
-            };
-            await Api.AdminSalesFollowUpAsync(c.Id, req);
-            _onboardingConsultation = c;
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            _error = ex.Message;
-        }
+        _notice = $"Payment of ₹{amount:N0} verified for {c.LeadName}. Please book Onboarding Doctor Consultation.";
+        _onboardingConsultation = c;
+        StateHasChanged();
     }
 
     private async Task OnOnboardingBookedAsync()

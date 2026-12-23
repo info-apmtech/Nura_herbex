@@ -676,7 +676,7 @@ public class LeadService(NuraDbContext db, IOptions<WhatsAppOptions> options, IL
         lead.Status = nextStatus;
         lead.UpdatedAt = now;
         lead.ConvertedAt = nextStatus == LeadStatus.Converted ? lead.ConvertedAt ?? now : null;
-        if (nextStatus is LeadStatus.Interested or LeadStatus.Converted)
+        if (nextStatus is LeadStatus.Interested or LeadStatus.Converted or LeadStatus.NotInterested)
         {
             lead.NoAnswerAttempts = 0;
             lead.NoAnswerStartedAt = null;

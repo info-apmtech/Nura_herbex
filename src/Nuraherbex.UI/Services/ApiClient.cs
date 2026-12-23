@@ -410,4 +410,10 @@ public class ApiClient(HttpClient http, SessionTokens tokens)
 
     public Task<ApiResult> AdminSalesFollowUpAsync(long id, SalesFollowUpRequest r) =>
         Call<ApiResult>(HttpMethod.Post, $"api/admin/consultations/{id}/sales-followup", r, Who.Admin);
+
+    public Task<MidFitPaymentLinkResponse> AdminMidFitSendPaymentLinkAsync(long leadId, MidFitPaymentLinkRequest r) =>
+        Call<MidFitPaymentLinkResponse>(HttpMethod.Post, $"api/admin/leads/{leadId}/midfit-payment-link", r, Who.Admin);
+
+    public Task<MidFitConvertResponse> AdminMidFitConvertAsync(long leadId, MidFitConvertRequest r) =>
+        Call<MidFitConvertResponse>(HttpMethod.Post, $"api/admin/leads/{leadId}/midfit-convert", r, Who.Admin);
 }

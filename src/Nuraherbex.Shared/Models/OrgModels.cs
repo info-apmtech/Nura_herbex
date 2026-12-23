@@ -26,6 +26,8 @@ public static class PageCatalog
         new("leads", "Leads & chat", "Sales & CRM", Crm, "WhatsApp leads, chat, replies, orders for a lead, owner changes."),
         new("no_answer", "No Answer Follow-up", "Sales & CRM", Crm, "Leads who did not answer calls: retry scheduling, attempts and follow-up."),
         new("interested", "Hot leads", "Sales & CRM", Crm, "Leads who showed interest and are close to ordering: chat, replies, follow-ups and creating their order."),
+        new("doctor_completed", "Completed from Doctor", "Sales & CRM", Crm, "Post-consultation leads ready for conversion, join-later follow-up or close."),
+        new("doctor_portal", "Doctor Consultation", "Clinical", Crm, "Doctor schedule of 20-minute consultations, clinical notes and completion."),
         new("care", "Customer care", "Sales & CRM", Crm, "Paid customers: order updates, chat and support, shown with the sales person who converted them."),
         new("campaigns", "Ad campaigns", "Sales & CRM", Crm, "Facebook and Instagram ad leads by campaign and ad: leads, customers, sales, spend and cost per lead. Own records: only the leads assigned to the person. Everyone's records: every ad lead, plus spend and Meta sync."),
         new("followups", "Follow-ups", "Sales & CRM", Crm, "Calls and messages to do, reminders, the 15-day journey and its report."),
@@ -62,7 +64,7 @@ public static class PageCatalog
     /// <summary>What people get when they have no designation yet: the same four CRM pages, own records only.</summary>
     public static readonly IReadOnlyDictionary<string, int> DefaultStaff = new Dictionary<string, int>
     {
-        ["crm"] = 1, ["leads"] = 1, ["no_answer"] = 1, ["interested"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1,
+        ["crm"] = 1, ["leads"] = 1, ["no_answer"] = 1, ["interested"] = 1, ["doctor_completed"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1,
     };
 
     public static Dictionary<string, int> AllFull() => Pages.ToDictionary(p => p.Key, _ => Full);
@@ -91,8 +93,9 @@ public static class PageCatalog
     /// <summary>Ready-made starting points for the rights editor.</summary>
     public static readonly (string Name, string Hint, Dictionary<string, int> Rights)[] Presets =
     [
-        ("Sales executive", "Works own leads, hot leads, customers, follow-ups and tasks", new() { ["crm"] = 1, ["leads"] = 1, ["no_answer"] = 1, ["interested"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1 }),
-        ("Sales manager", "Sees and manages the whole sales team", new() { ["crm"] = 2, ["leads"] = 2, ["no_answer"] = 2, ["interested"] = 2, ["care"] = 2, ["followups"] = 2, ["tasks"] = 2, ["customers"] = 1, ["orders"] = 1, ["team"] = 1, ["reports"] = 2, ["campaigns"] = 2, ["bulk_messages"] = 2, ["drive_files"] = 2 }),
+        ("Sales executive", "Works own leads, hot leads, customers, follow-ups and tasks", new() { ["crm"] = 1, ["leads"] = 1, ["no_answer"] = 1, ["interested"] = 1, ["doctor_completed"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1 }),
+        ("Sales manager", "Sees and manages the whole sales team", new() { ["crm"] = 2, ["leads"] = 2, ["no_answer"] = 2, ["interested"] = 2, ["doctor_completed"] = 2, ["care"] = 2, ["followups"] = 2, ["tasks"] = 2, ["customers"] = 1, ["orders"] = 1, ["team"] = 1, ["reports"] = 2, ["campaigns"] = 2, ["bulk_messages"] = 2, ["drive_files"] = 2 }),
+        ("Doctor", "Conducts MidFit consultations, adds clinical notes and marks done", new() { ["doctor_portal"] = 2 }),
         ("Customer support", "Looks after paid customers, checks orders and reviews", new() { ["leads"] = 1, ["no_answer"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1, ["customers"] = 1, ["orders"] = 1, ["reviews"] = 2 }),
         ("Operations", "Packs and ships orders, manages stock", new() { ["tasks"] = 1, ["overview"] = 1, ["orders"] = 2, ["payments"] = 1, ["customers"] = 1, ["products"] = 2, ["batches"] = 2, ["coupons"] = 1, ["bulk_messages"] = 2, ["drive_files"] = 2 }),
         ("Marketing", "Runs campaigns, coupons, reviews and website content", new() { ["leads"] = 1, ["followups"] = 1, ["tasks"] = 1, ["customers"] = 1, ["reviews"] = 2, ["coupons"] = 2, ["content"] = 2, ["whatsapp"] = 1 }),

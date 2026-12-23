@@ -630,6 +630,18 @@ public class MessageTemplatesSettings
 {
     /// <summary>Send the after-hours reply when nobody on the team is active.</summary>
     public bool AfterHoursEnabled { get; set; } = true;
+    /// <summary>Send an extra image alongside automatic greeting (and optionally after-hours) replies.</summary>
+    public bool AutoReplyImageEnabled { get; set; } = true;
+    /// <summary>Public HTTPS image URL sent with the welcome/auto-reply message.</summary>
+    public string? AutoReplyImageUrl { get; set; }
+    /// <summary>Optional approved Meta template name with an image header (e.g. nuraimagetemplate).</summary>
+    public string? AutoReplyImageTemplateName { get; set; }
+    /// <summary>Language code for <see cref="AutoReplyImageTemplateName"/>.</summary>
+    public string AutoReplyImageTemplateLanguage { get; set; } = "en";
+    /// <summary>When true, send the greeting (+ image) on any inbound message (with 12h cooldown), not only "hi".</summary>
+    public bool AutoReplyOnAnyMessage { get; set; } = true;
+    /// <summary>Also attach the extra image when an after-hours reply goes out.</summary>
+    public bool AutoReplyImageAlsoAfterHours { get; set; } = true;
     public List<MessageTemplateDto> Items { get; set; } = new();
     /// <summary>Names of the <see cref="MetaTemplates"/> Meta has approved. Only these can be sent from the chat.</summary>
     public List<string> ApprovedMetaTemplates { get; set; } = new();

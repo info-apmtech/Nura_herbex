@@ -75,8 +75,23 @@
             </section>
         }
 
-        <DataTable TItem="List<string>" Items="_view" Columns="_cols" Loading="_loading" Title="@($"{rep.Title} report")" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-{rep.Key}-report")"
-                   ExportMeta="@ExportMeta" RowDetail="@TrailFor(rep)" SearchPlaceholder="@($"Quick search in {rep.Title.ToLowerInvariant()}")" EmptyText="No records match these filters." PageSize="25" />
+        <DataTable @ref="_table" TItem="List<string>" Items="_view" Columns="_cols" Loading="_loading" Title="@($"{rep.Title} report")" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-{rep.Key}-report")"
+                   ExportMeta="@ExportMeta" RowDetail="@TrailFor(rep)" SearchPlaceholder="@($"Quick search in {rep.Title.ToLowerInvariant()}")" EmptyText="No records match these filters." PageSize="25">
+            <ExportActions>
+                @if (SummaryDateColumn(rep) >= 0)
+                {
+                    <ExportButton Label="Summary"
+                                  IconName="BarChart3"
+                                  ShowSerial="false"
+                                  Title="@($"{rep.Title} date-wise summary")"
+                                  FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-{rep.Key}-summary")"
+                                  Columns="@SummaryColumns(rep)"
+                                  Rows="@(() => SummaryRows(rep))"
+                                  Meta="@ExportMeta"
+                                  Disabled="@(_loading || _view.Count == 0)" />
+                }
+            </ExportActions>
+        </DataTable>
     }
     else if (_loading) { <div class="ld-card ld-empty">Loading report…</div> }
 </div>
@@ -127,6 +142,7 @@
         { "Status", "Payment status", "Delivery status", "Fulfilment", "Priority", "Late", "Direction", "Consent" };
     private static readonly string[] MoneyColumns = ["Total", "Amount", "Total spent"];
 
+    private DataTable<List<string>>? _table;
     private List<ReportInfo> _catalog = new();
     private ReportResponse? _report;
     private List<List<string>> _rows = new(), _viewList = new();
@@ -219,6 +235,32 @@
         _report = res;
         _rows = res.Rows;
         _view = _rows;
+    }
+
+    private static int SummaryDateColumn(ReportResponse rep) =>
+        rep.Columns.FindIndex(c => c is "Created" or "Date" or "Due" or "Time" or "Joined");
+
+    private static string[] SummaryColumns(ReportResponse rep) =>
+        ["Date", rep.Key == "leads" ? "Leads Count" : $"{rep.Title} Count"];
+
+    private IEnumerable<IReadOnlyList<string>> SummaryRows(ReportResponse rep)
+    {
+        var dateIdx = SummaryDateColumn(rep);
+        if (dateIdx < 0) return [];
+        var source = _table?.CurrentFiltered ?? _view;
+        return source
+            .Select(r =>
+            {
+                var raw = dateIdx < r.Count ? r[dateIdx]?.Trim() ?? "" : "";
+                var dateKey = raw.Length >= 10 && DateTime.TryParseExact(raw[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+                    ? raw[..10]
+                    : (DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "Unknown");
+                return dateKey;
+            })
+            .GroupBy(d => d)
+            .OrderByDescending(g => g.Key)
+            .Select(g => (IReadOnlyList<string>)new[] { g.Key, g.Count().ToString(CultureInfo.InvariantCulture) })
+            .ToList();
     }
 
     private RenderFragment<List<string>>? TrailFor(ReportResponse rep) => rep.Key != "tasks" ? null : row => __builder =>

@@ -4,7 +4,12 @@ using Nuraherbex.Shared.Models;
 
 namespace Nuraherbex.Api.Services;
 
-public class ConsultationService(NuraDbContext db, ILogger<ConsultationService> log)
+public class ConsultationService(
+    NuraDbContext db,
+    LeadService leads,
+    CustomerAuthService customers,
+    WhatsAppService whatsapp,
+    ILogger<ConsultationService> log)
 {
     private const int DefaultStartHour = 10;
     private const int DefaultEndHour = 19;
@@ -88,12 +93,24 @@ public class ConsultationService(NuraDbContext db, ILogger<ConsultationService> 
         };
 
         db.DoctorConsultations.Add(consultation);
+        await db.SaveChangesAsync();
 
-        // Update lead tracking
+        // Update lead tracking without reverting a paid/converted member back to Interested during PaidOnboarding.
         lead.ActiveConsultationId = consultation.Id;
-        lead.ConsultationStatus = "booked";
         lead.ConsultationScheduledAt = req.ScheduledAtUtc;
-        lead.Status = LeadStatus.Interested;
+        if (req.Type == ConsultationType.PaidOnboarding)
+        {
+            lead.Status = LeadStatus.Converted;
+            lead.ConvertedAt ??= DateTime.UtcNow;
+            lead.CustomerSince ??= DateTime.UtcNow;
+            lead.ConsultationStatus = "onboarding_booked";
+        }
+        else
+        {
+            if (lead.Status != LeadStatus.Converted && lead.CustomerSince is null)
+                lead.Status = LeadStatus.Interested;
+            lead.ConsultationStatus = "booked";
+        }
         lead.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
@@ -199,13 +216,21 @@ public class ConsultationService(NuraDbContext db, ILogger<ConsultationService> 
 
         var list = await query.OrderByDescending(c => c.CompletedAtUtc).Take(150).ToListAsync();
         var leadIds = list.Select(c => c.LeadId).Distinct().ToList();
-        var leads = await db.Leads.AsNoTracking().Where(l => leadIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
+        var leadMap = await db.Leads.AsNoTracking().Where(l => leadIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
         var staff = await db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Name);
 
-        var dtos = list.Select(c =>
-        {
-            var lead = leads.GetValueOrDefault(c.LeadId);
-            return new DoctorConsultationDto
+        var dtos = list
+            .Where(c =>
+            {
+                if (!salesEmployeeId.HasValue) return true;
+                var lead = leadMap.GetValueOrDefault(c.LeadId);
+                return lead?.AssignedToEmployeeId == salesEmployeeId.Value
+                    || (lead?.AssignedToEmployeeId is null && c.BookedByEmployeeId == salesEmployeeId.Value);
+            })
+            .Select(c =>
+            {
+                var lead = leadMap.GetValueOrDefault(c.LeadId);
+                return new DoctorConsultationDto
             {
                 Id = c.Id,
                 LeadId = c.LeadId,
@@ -259,30 +284,41 @@ public class ConsultationService(NuraDbContext db, ILogger<ConsultationService> 
             if (outcome == "converted")
             {
                 lead.Status = LeadStatus.Converted;
-                lead.ConvertedAt = DateTime.UtcNow;
-                lead.ConvertedByEmployeeId = salesEmployeeId;
+                lead.ConvertedAt ??= DateTime.UtcNow;
+                lead.ConvertedByEmployeeId ??= salesEmployeeId;
+                lead.CustomerSince ??= DateTime.UtcNow;
                 lead.ConsultationStatus = "converted_paid";
+                lead.NoAnswerAttempts = 0;
+                lead.NoAnswerStartedAt = null;
+                lead.LastNoAnswerAt = null;
             }
             else if (outcome == "not_interested")
             {
                 lead.Status = LeadStatus.NotInterested;
                 lead.ConsultationStatus = "closed_not_interested";
+                lead.NoAnswerAttempts = 0;
+                lead.NoAnswerStartedAt = null;
+                lead.LastNoAnswerAt = null;
                 if (!string.IsNullOrWhiteSpace(req.Reason))
                     lead.Notes = (lead.Notes + $" | Not interested: {req.Reason}").TrimStart('|', ' ');
+                await leads.CloseOpenManualFollowUpsAsync(lead.Id, "Closed after doctor consultation: Not interested", salesName);
             }
             else if (outcome == "join_later")
             {
                 lead.Status = LeadStatus.FollowUp;
                 lead.ConsultationStatus = "join_later";
                 var dueAt = req.NextFollowUpAtUtc ?? DateTime.UtcNow.AddDays(7);
+                await leads.CloseOpenManualFollowUpsAsync(lead.Id, "Replaced by post-consultation Join Later follow-up", salesName);
                 db.FollowUps.Add(new FollowUp
                 {
                     LeadId = lead.Id,
-                    AssignedToEmployeeId = salesEmployeeId,
+                    AssignedToEmployeeId = lead.AssignedToEmployeeId ?? salesEmployeeId,
                     Type = "call",
                     Title = "MidFit Post-Consultation Join Later Follow-up",
                     Notes = req.Notes ?? req.Reason ?? "Customer requested to join later after doctor consultation.",
                     DueAt = dueAt,
+                    Source = FollowUpSource.Manual,
+                    CreatedBy = salesEmployeeId > 0 ? salesEmployeeId.ToString() : salesName,
                     Status = FollowUpStatus.Pending,
                     CreatedAt = DateTime.UtcNow
                 });
@@ -294,5 +330,232 @@ public class ConsultationService(NuraDbContext db, ILogger<ConsultationService> 
 
         log.LogInformation("[Consultation] Post-consultation sales follow-up on #{Id} set to {Outcome} by {Sales}", consultationId, req.Outcome, salesName);
         return new ApiResult { Success = true, Message = $"Sales follow-up saved as '{req.Outcome}'." };
+    }
+
+    /// <summary>Sends a MidFit membership payment instruction message via WhatsApp (with graceful fallback when 24h window is closed).</summary>
+    public async Task<MidFitPaymentLinkResponse> SendMidFitPaymentLinkAsync(long leadId, MidFitPaymentLinkRequest req, string actorName)
+    {
+        if (req.Amount <= 0)
+            return new MidFitPaymentLinkResponse { Success = false, Message = "Enter a valid membership amount greater than ₹0." };
+
+        var lead = await db.Leads.FirstOrDefaultAsync(l => l.Id == leadId);
+        if (lead is null)
+            return new MidFitPaymentLinkResponse { Success = false, Message = "Lead not found." };
+
+        var planName = string.IsNullOrWhiteSpace(req.PlanName) ? "MidFit Membership Plan" : req.PlanName.Trim();
+        var msgBody = $"Hello {lead.Name} 💪\nYour MidFit *{planName}* membership (₹{req.Amount:N0}) is ready!\nPlease complete the payment and reply with your payment screenshot or Transaction ID so we can immediately schedule your Onboarding Doctor Consultation.";
+
+        var sent = false;
+        try
+        {
+            sent = await whatsapp.SendTextAsync(lead.Phone, msgBody, null, actorName);
+            if (sent)
+            {
+                var convo = await db.Conversations.FirstOrDefaultAsync(c => c.LeadId == lead.Id);
+                if (convo is not null) convo.LastOutboundAt = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "[MidFit] WhatsApp payment message failed for lead {LeadId}", leadId);
+        }
+
+        return new MidFitPaymentLinkResponse
+        {
+            Success = true,
+            WhatsAppSent = sent,
+            PaymentLinkText = msgBody,
+            Message = sent
+                ? $"Payment details sent to +{lead.Phone} on WhatsApp. Enter Transaction ID once paid."
+                : "Payment request prepared. Auto-WhatsApp was not sent (check 24h window or WhatsApp connection) — share payment details and enter Transaction ID to verify.",
+        };
+    }
+
+    /// <summary>Verifies MidFit membership payment, creates Customer + Paid Order + Payment, and marks lead Converted (visible in Customer care).</summary>
+    public async Task<MidFitConvertResponse> ConvertMidFitMemberAsync(long leadId, MidFitConvertRequest req, long? actorEmployeeId, string actorName)
+    {
+        if (req.Amount <= 0)
+            return new MidFitConvertResponse { Success = false, Message = "Enter a valid membership amount greater than ₹0." };
+
+        var paymentRef = (req.PaymentReference ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(paymentRef))
+            return new MidFitConvertResponse { Success = false, Message = "Enter the Transaction / Payment Reference ID to verify payment." };
+
+        var lead = await db.Leads.FirstOrDefaultAsync(l => l.Id == leadId);
+        if (lead is null)
+            return new MidFitConvertResponse { Success = false, Message = "Lead not found." };
+
+        var planName = string.IsNullOrWhiteSpace(req.PlanName) ? "MidFit Membership Plan" : req.PlanName.Trim();
+        var rawDigits = new string((lead.Phone ?? "").Where(char.IsDigit).ToArray());
+        var canonicalPhone = CustomerAuthService.CanonicalPhone(rawDigits.Length >= 10 ? rawDigits : "9999999999");
+        var last10 = canonicalPhone.Length > 10 ? canonicalPhone[^10..] : canonicalPhone;
+        var pForms = CustomerAuthService.PhoneForms(canonicalPhone);
+
+        var customerId = !string.IsNullOrWhiteSpace(lead.CustomerId) ? lead.CustomerId : null;
+        Customer? customer = customerId is not null
+            ? await db.Customers.FirstOrDefaultAsync(c => c.Id == customerId)
+            : await db.Customers.FirstOrDefaultAsync(c => pForms.Contains(c.Phone));
+
+        if (customer is null && !string.IsNullOrWhiteSpace(lead.Email))
+        {
+            var mail = lead.Email.Trim().ToLowerInvariant();
+            customer = await db.Customers.FirstOrDefaultAsync(c => c.Email == mail);
+        }
+
+        if (customer is null)
+        {
+            var (createdCustomer, _, err) = await customers.CreateByAdminAsync(new AdminCreateCustomerRequest
+            {
+                FullName = lead.Name,
+                Phone = canonicalPhone,
+                Email = lead.Email ?? "",
+            });
+            if (createdCustomer is not null)
+                customer = await db.Customers.FirstOrDefaultAsync(c => c.Id == createdCustomer.Id);
+            else
+                log.LogWarning("[MidFit] Could not create customer record for lead {LeadId}: {Err}", leadId, err);
+        }
+
+        string orderId;
+        do { orderId = OrderService.NewOrderId(); }
+        while (await db.Orders.AnyAsync(o => o.Id == orderId));
+
+        var now = FollowUpService.Clock();
+        var order = new Order
+        {
+            Id = orderId,
+            CreatedAt = now,
+            UpdatedAt = now,
+            CustomerName = lead.Name,
+            CustomerEmail = (lead.Email ?? "").Trim().ToLowerInvariant(),
+            CustomerPhone = last10,
+            CustomerId = customer?.Id,
+            ShippingAddress = customer?.ShippingAddress ?? new AddressDto(),
+            Items =
+            [
+                new OrderItemDto
+                {
+                    Id = "midfit-membership",
+                    Sku = "MIDFIT-PLAN",
+                    Name = planName,
+                    Price = req.Amount,
+                    Quantity = 1,
+                    Total = req.Amount,
+                }
+            ],
+            Subtotal = req.Amount,
+            TotalAmount = req.Amount,
+            PaymentMethod = OrderPaymentMethod.Online,
+            PaymentStatus = OrderPaymentStatus.Paid,
+            PaymentRef = paymentRef,
+            FulfillmentStatus = "DELIVERED",
+            Courier = "MidFit Digital",
+            DeliveryStatus = "Membership Activated",
+            ShippingMode = ShippingMode.Offline,
+            OfflineDispatchNote = planName,
+            Notes = $"MidFit Membership · {planName} · Ref: {paymentRef} · Verified by {actorName}",
+            DeliveryTrackingEvents =
+            [
+                new TrackingEventDto
+                {
+                    Status = $"Payment Verified ({paymentRef}) · {planName}",
+                    Time = Mapping.TimelineStamp(),
+                    Done = true,
+                    Active = true,
+                }
+            ],
+        };
+        db.Orders.Add(order);
+        db.Payments.Add(new Payment
+        {
+            OrderId = orderId,
+            Provider = "MIDFIT",
+            GatewayPaymentId = paymentRef,
+            Amount = req.Amount,
+            Currency = "INR",
+            Status = "CAPTURED",
+            GatewayResponse = $"{{\"plan\":\"{planName.Replace("\"", "")}\"}}",
+            CreatedAt = now,
+        });
+
+        LeadStatus? fromStatus = Enum.IsDefined(lead.Status) ? lead.Status : null;
+        var changedBy = actorEmployeeId?.ToString() ?? actorName;
+        lead.Status = LeadStatus.Converted;
+        lead.ConvertedAt ??= now;
+        lead.ConvertedByEmployeeId ??= actorEmployeeId ?? lead.AssignedToEmployeeId;
+        lead.CustomerSince ??= now;
+        if (customer is not null) lead.CustomerId = customer.Id;
+        lead.ConsultationStatus = "converted_paid";
+        lead.NoAnswerAttempts = 0;
+        lead.NoAnswerStartedAt = null;
+        lead.LastNoAnswerAt = null;
+        lead.UpdatedAt = now;
+        if (!string.IsNullOrWhiteSpace(req.Notes))
+        {
+            var trimmed = req.Notes.Trim();
+            lead.Notes = string.IsNullOrWhiteSpace(lead.Notes) ? trimmed : $"{lead.Notes}\n{trimmed}";
+        }
+
+        db.LeadStatusHistory.Add(new LeadStatusHistory
+        {
+            LeadId = lead.Id,
+            FromStatus = fromStatus,
+            ToStatus = LeadStatus.Converted,
+            Note = $"MidFit {planName} (₹{req.Amount:N0}) · Ref: {paymentRef}",
+            ChangedBy = changedBy,
+            CreatedAt = now,
+        });
+
+        if (req.FollowUpId is { } fuId)
+        {
+            var fu = await db.FollowUps.FirstOrDefaultAsync(f => f.Id == fuId && f.LeadId == lead.Id);
+            if (fu is not null && fu.Status == FollowUpStatus.Pending)
+            {
+                fu.Status = FollowUpStatus.Done;
+                fu.CompletedAt = now;
+                fu.CompletedBy = changedBy;
+                fu.Outcome = $"converted: {planName} · ₹{req.Amount:N0} · Ref: {paymentRef}";
+            }
+        }
+
+        await leads.CloseOpenManualFollowUpsAsync(lead.Id, "Converted to paid MidFit member", changedBy);
+
+        if (req.ConsultationId is { } cId)
+        {
+            var c = await db.DoctorConsultations.FirstOrDefaultAsync(x => x.Id == cId);
+            if (c is not null)
+            {
+                c.SalesFollowUpDone = true;
+                c.SalesFollowUpOutcome = "converted";
+                c.SalesFollowUpAtUtc = now;
+                c.SalesFollowUpByEmployeeId = actorEmployeeId;
+                c.UpdatedAt = now;
+            }
+        }
+        else
+        {
+            var pendingDone = await db.DoctorConsultations
+                .Where(x => x.LeadId == lead.Id && x.Status == ConsultationStatus.Completed && !x.SalesFollowUpDone)
+                .ToListAsync();
+            foreach (var c in pendingDone)
+            {
+                c.SalesFollowUpDone = true;
+                c.SalesFollowUpOutcome = "converted";
+                c.SalesFollowUpAtUtc = now;
+                c.SalesFollowUpByEmployeeId = actorEmployeeId;
+                c.UpdatedAt = now;
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        log.LogInformation("[MidFit] Lead {LeadId} converted to paid member (Order {OrderId}, Ref {Ref}) by {Actor}", lead.Id, orderId, paymentRef, actorName);
+        return new MidFitConvertResponse
+        {
+            Success = true,
+            OrderId = orderId,
+            Message = $"Payment verified ({paymentRef})! {lead.Name} is now a paid MidFit member.",
+        };
     }
 }

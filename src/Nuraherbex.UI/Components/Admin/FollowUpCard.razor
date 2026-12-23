@@ -1,4 +1,5 @@
 @inject ApiClient Api
+@inject ProjectState Project
 
 @* One follow-up task. Used on the Follow-ups page and inside a lead. *@
 <article class="@($"fu-card {(Item.Status != "pending" ? "is-closed" : Item.IsOverdue ? "is-overdue" : "")}")">
@@ -63,8 +64,10 @@
                     @foreach (var o in Outcomes)
                     {
                         var code = o.Code;
+                        var label = Project.IsMidFit && code == FollowUpOutcomes.Converted ? "Convert (Paid)" : o.Label;
+                        var hint = Project.IsMidFit && code == FollowUpOutcomes.Converted ? "Payment & onboarding" : o.Hint;
                         <button type="button" class="@($"fu-outcome {(_outcome == code ? "is-picked" : "")}")" @onclick="() => _outcome = code">
-                            <strong>@o.Label</strong><small>@o.Hint</small>
+                            <strong>@label</strong><small>@hint</small>
                         </button>
                     }
                 </div>
@@ -72,6 +75,19 @@
                 {
                     <label class="fu-field">Next follow-up on
                         <input type="datetime-local" min="@FuFmt.DateInput(DateTime.Now)" value="@FuFmt.DateInput(_next)" @onchange="e => _next = Parse(e.Value, _next)" />
+                    </label>
+                }
+                else if (Project.IsMidFit && _outcome == FollowUpOutcomes.NotInterested)
+                {
+                    <label class="fu-field">Reason for dropping
+                        <select @bind="_dropReason">
+                            <option value="Price / Budget Issue">Price / Budget Issue</option>
+                            <option value="Not convinced with Diet/Workout">Not convinced with Diet/Workout</option>
+                            <option value="Medical Contraindication">Medical Contraindication</option>
+                            <option value="Joined competitor">Joined competitor</option>
+                            <option value="No response / Disconnected">No response / Disconnected</option>
+                            <option value="Other">Other</option>
+                        </select>
                     </label>
                 }
                 @if (!string.IsNullOrWhiteSpace(Item.LeadNotes))
@@ -205,6 +221,7 @@
     [Parameter] public List<EmployeeDto> Team { get; set; } = new();
     [Parameter] public EventCallback<string?> OnChanged { get; set; }
     [Parameter] public EventCallback<long> OnOpenLead { get; set; }
+    [Parameter] public EventCallback<FollowUpDto> OnMidFitConvert { get; set; }
 
     private sealed record OutcomeChoice(string Code, string Label, string Hint);
     private static readonly OutcomeChoice[] Outcomes =
@@ -219,6 +236,7 @@
     private string _mode = "";
     private string _outcome = FollowUpOutcomes.Callback;
     private string _note = "";
+    private string _dropReason = "Price / Budget Issue";
     private string _owner = "";
     private DateTime _next = FuFmt.AtTen(1);
     private string? _message;
@@ -228,7 +246,7 @@
     private string Quick(int i) => $"fu-chip {(_next == (i == 0 ? FuFmt.AtTen(1) : i == 1 ? FuFmt.AtTen(2) : FuFmt.AtTen(7)) ? "is-picked" : "")}";
     private static DateTime Parse(object? v, DateTime fallback) => DateTime.TryParse(v?.ToString(), out var d) ? d : fallback;
 
-    private void OpenComplete() { _mode = "complete"; _outcome = FollowUpOutcomes.Callback; _note = ""; _message = null; _next = FuFmt.AtTen(1); }
+    private void OpenComplete() { _mode = "complete"; _outcome = FollowUpOutcomes.Callback; _note = ""; _dropReason = "Price / Budget Issue"; _message = null; _next = FuFmt.AtTen(1); }
     private void OpenResched() { _mode = "resched"; _message = null; _owner = ""; _next = FuFmt.AtTen(1); }
     private void Close() { _mode = ""; }
 
@@ -241,11 +259,22 @@
 
     private async Task CompleteAsync()
     {
+        if (Project.IsMidFit && _outcome == FollowUpOutcomes.Converted && OnMidFitConvert.HasDelegate)
+        {
+            Close();
+            await OnMidFitConvert.InvokeAsync(Item);
+            return;
+        }
         _busy = true;
         var outcome = _outcome;
+        var finalNote = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+        if (Project.IsMidFit && outcome == FollowUpOutcomes.NotInterested)
+        {
+            finalNote = string.IsNullOrWhiteSpace(finalNote) ? _dropReason : $"{_dropReason} — {finalNote}";
+        }
         var res = await Api.AdminCompleteFollowUpAsync(Item.Id, new FollowUpCompleteRequest
         {
-            Outcome = outcome, Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim(),
+            Outcome = outcome, Note = finalNote,
             NextDueAt = outcome == FollowUpOutcomes.Callback ? FuFmt.ToUtc(_next) : null,
         });
         await Finish(res);

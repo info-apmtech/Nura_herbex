@@ -11,21 +11,37 @@ namespace Nuraherbex.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "admin,sales")]
-public class OrganizationController(NuraDbContext db, RightsService rightsService, ILogger<OrganizationController> log) : StaffControllerBase(rightsService)
+public class OrganizationController(NuraDbContext db, RightsService rightsService, IConfiguration config, ILogger<OrganizationController> log) : StaffControllerBase(rightsService)
 {
+    private static readonly HashSet<string> MidFitOnlyKeys = new(StringComparer.OrdinalIgnoreCase) { "doctor_portal", "doctor_completed" };
+
     // ---- Pages and presets ---------------------------------------------------------------------
 
     [HttpGet("rights/catalog")]
-    public RightsCatalogResponse Catalog() => new()
+    public RightsCatalogResponse Catalog()
     {
-        Success = true,
-        Pages = PageCatalog.Pages.Select(p => new PageDefDto
-        {
-            Key = p.Key, Label = p.Label, Group = p.Group, Kind = p.Kind, Description = p.Description,
-            LimitedLabel = PageCatalog.LevelLabel(p.Key, 1), FullLabel = PageCatalog.LevelLabel(p.Key, 2),
-        }).ToList(),
-        Presets = PageCatalog.Presets.Select(p => new RightsPresetDto { Name = p.Name, Hint = p.Hint, Rights = p.Rights }).ToList(),
-    };
+        var isMidFit = ProjectConfig.IsMidFit(config["ProjectName"]);
+        var pages = PageCatalog.Pages
+            .Where(p => isMidFit || !MidFitOnlyKeys.Contains(p.Key))
+            .Select(p => new PageDefDto
+            {
+                Key = p.Key, Label = p.Label, Group = p.Group, Kind = p.Kind, Description = p.Description,
+                LimitedLabel = PageCatalog.LevelLabel(p.Key, 1), FullLabel = PageCatalog.LevelLabel(p.Key, 2),
+            }).ToList();
+
+        var presets = PageCatalog.Presets
+            .Where(p => isMidFit || !string.Equals(p.Name, "Doctor", StringComparison.OrdinalIgnoreCase))
+            .Select(p => new RightsPresetDto
+            {
+                Name = p.Name,
+                Hint = p.Hint,
+                Rights = isMidFit
+                    ? new Dictionary<string, int>(p.Rights)
+                    : p.Rights.Where(r => !MidFitOnlyKeys.Contains(r.Key)).ToDictionary(r => r.Key, r => r.Value),
+            }).ToList();
+
+        return new() { Success = true, Pages = pages, Presets = presets };
+    }
 
     // ---- Departments ---------------------------------------------------------------------------
 
