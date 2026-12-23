@@ -10,7 +10,7 @@
     @* Which panel you are in, with a switch to the others you may open, and the look toggle *@
     <div class="ld-topbar">
         <div class="ld-views" role="tablist" aria-label="Panels">
-            @foreach (var v in ViewTabs.Where(x => AdminAuth.Can(x) || (x is "no_answer" or "transfers" && (AdminAuth.Can("no_answer") || AdminAuth.Can("leads")))))
+            @foreach (var v in ViewTabs.Where(x => (!Project.IsMidFit || x != LeadViews.Care) && (AdminAuth.Can(x) || (x is "no_answer" or "transfers" && (AdminAuth.Can("no_answer") || AdminAuth.Can("leads"))))))
             {
                 var view = v;
                 var badgeCount = view switch
@@ -1520,7 +1520,7 @@
 
     private void GoTo(string view) { if (view != Mode) Nav.NavigateTo("/admin/" + view); }
 
-    private static string PanelName(string view) => view switch { "transfers" => "Pending Transfers", "no_answer" => "No answer follow-up", LeadViews.Interested => "Hot leads", LeadViews.Care => "Customer care", _ => "Leads" };
+    private string PanelName(string view) => view switch { "transfers" => "Pending Transfers", "no_answer" => "No answer follow-up", LeadViews.Interested => Project.IsMidFit ? "Interested" : "Hot leads", LeadViews.Care => "Customer care", _ => "Leads" };
     private static string PanelIcon(string view) => view switch { "transfers" => "ArrowRightLeft", "no_answer" => "PhoneMissed", LeadViews.Interested => "Flame", LeadViews.Care => "HeartPulse", _ => "Phone" };
 
     /// <summary>The panel a person belongs in right now.</summary>

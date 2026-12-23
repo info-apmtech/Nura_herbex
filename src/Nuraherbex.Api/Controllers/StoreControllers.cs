@@ -253,6 +253,20 @@ public class AuthController(CustomerAuthService auth, OrderService orders, Shipp
             return BadRequest(new ApiResult { Success = false, Message = ex.Message });
         }
     }
+
+    [HttpPost("me/delete"), Authorize(Roles = "customer")]
+    public async Task<IActionResult> DeleteMe([FromBody] DeleteAccountRequest request)
+    {
+        try
+        {
+            await auth.DeleteAccountAsync(CurrentId ?? "", request);
+            return Ok(new ApiResult { Success = true, Message = "Your account has been permanently deleted." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new ApiResult { Success = false, Message = ex.Message });
+        }
+    }
     [HttpGet("my-orders"), Authorize(Roles = "customer")]
     public async Task<IActionResult> MyOrders()
     {

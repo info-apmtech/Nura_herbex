@@ -459,3 +459,8 @@ body:has(.customer-account) { background: #faf6ff !important; color: #1b1233 !im
   .ao-actions, .ao-ritual ol { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .ao-ring.nh-rv-in .fg { animation: none; stroke-dashoffset: calc(100 - var(--p, 0)); } .customer-account-panel, .customer-account-order, .customer-account-profile-stack > *, .ao-track li.now i { animation: none; } }
+
+.customer-account-danger-panel { border-color: #f3d0cc !important; background: #fffbfa !important; }
+.customer-account-danger-icon { background: #fef2f2 !important; color: #b42318 !important; border: 1px solid #f5d0cb; }
+.customer-account-danger-btn { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
+.customer-account-danger-btn:hover { background: #912018 !important; border-color: #912018 !important; }

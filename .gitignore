@@ -13,6 +13,9 @@ TestResults/
 appsettings.Local.json
 secrets.json
 .env
+keystore/
+*.keystore
+*.jks
 
 ## Generated CSS is committed-optional; node tooling lives in the repo root
 node_modules/

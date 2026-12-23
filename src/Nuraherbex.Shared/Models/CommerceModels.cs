@@ -592,6 +592,11 @@ public class ChangePasswordRequest
     public string NewPassword { get; set; } = "";
 }
 
+public class DeleteAccountRequest
+{
+    public string Confirmation { get; set; } = "";
+}
+
 public class AuthResponse : ApiResult
 {
     public CustomerDto? Customer { get; set; }

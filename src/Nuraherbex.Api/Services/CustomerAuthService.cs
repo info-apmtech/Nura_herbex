@@ -216,6 +216,33 @@ public class CustomerAuthService(NuraDbContext db, TokenService tokens, EmailSer
         await db.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Permanently deletes the signed-in customer account while preserving statutory order/invoice records
+    /// with the customer foreign key unlinked.
+    /// </summary>
+    public async Task DeleteAccountAsync(string id, DeleteAccountRequest? request)
+    {
+        if (!string.Equals(request?.Confirmation?.Trim(), "DELETE", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Type DELETE to confirm permanent account deletion.");
+
+        var customer = await GetAsync(id) ?? throw new InvalidOperationException("Customer account not found.");
+
+        var linkedOrders = await db.Orders.Where(o => o.CustomerId == id).ToListAsync();
+        foreach (var order in linkedOrders)
+            order.CustomerId = null;
+
+        var linkedReviews = await db.Reviews.Where(r => r.CustomerId == id).ToListAsync();
+        foreach (var review in linkedReviews)
+            review.CustomerId = null;
+
+        var linkedLeads = await db.Leads.Where(l => l.CustomerId == id).ToListAsync();
+        foreach (var lead in linkedLeads)
+            lead.CustomerId = null;
+
+        db.Customers.Remove(customer);
+        await db.SaveChangesAsync();
+    }
+
     private static string ValidateProfileImageData(string dataUrl)
     {
         const int maxBytes = 512 * 1024;

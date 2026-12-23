@@ -1,0 +1,115 @@
+@page "/delete-account"
+@page "/account/delete"
+@using Nuraherbex.UI.Components.Policy
+@inject AuthState Auth
+@inject NavigationManager Nav
+
+<PageTitle>Delete Account — Nura Herbex</PageTitle>
+
+<PolicyPage Slug="delete-account" Title="Delete Your Account" IconName="Trash2" Eyebrow="Account &amp; data removal"
+            Intro="You can permanently delete your Nura Herbex customer account at any time directly inside the app, from your account profile, or by email request."
+            Sections="@_sections">
+
+    <section id="in-app" class="pl-sec">
+        <h2><span>1</span>Delete immediately (in app or web)</h2>
+        <p>If you are signed in to your Nura Herbex customer account, you can delete your account immediately below or from <strong>My Account → My profile → Delete account</strong>.</p>
+
+        @if (_deleted)
+        {
+            <div class="pl-note">
+                <Icon Name="CheckCircle2" Size="18" />
+                <p><strong>Your account has been permanently deleted.</strong> You have been signed out and your personal profile has been removed.</p>
+            </div>
+        }
+        else if (Auth.IsAuthenticated && Auth.Customer is not null)
+        {
+            <div class="pl-note">
+                <Icon Name="UserCheck" Size="18" />
+                <p>Signed in as <strong>@Auth.Customer.FullName</strong> (@Auth.Customer.Email).</p>
+            </div>
+
+            <form @onsubmit="HandleDeleteAsync" @onsubmit:preventDefault style="margin-top: 14px; display: grid; gap: 10px; max-width: 420px;">
+                <label style="display: grid; gap: 6px; font-size: 13px; font-weight: 600;">
+                    <span>Type <strong>DELETE</strong> to permanently delete your account</span>
+                    <input type="text" required maxlength="12" autocomplete="off" placeholder="DELETE"
+                           @bind="_confirmation" @bind:event="oninput"
+                           style="padding: 10px 12px; border-radius: 10px; border: 1px solid #d7cbe9; background: #fff; color: #1b1233;" />
+                </label>
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <p style="margin: 0; color: #b42318; font-size: 13px; font-weight: 600;">@_error</p>
+                }
+                <div>
+                    <button type="submit" disabled="@_busy"
+                            style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid #b42318; background: #b42318; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;">
+                        <Icon Name="Trash2" Size="15" />
+                        <span>@(_busy ? "Deleting account…" : "Delete my account")</span>
+                    </button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <p>
+                <a href="/account" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; background: #732dbd; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px;">
+                    Sign in to delete your account
+                </a>
+            </p>
+        }
+    </section>
+
+    <section id="by-email" class="pl-sec">
+        <h2><span>2</span>Request deletion by email</h2>
+        <p>If you cannot access your account or prefer assistance, email us from your registered email address at <a href="mailto:@SiteConfig.ContactEmail?subject=Account%20Deletion%20Request">@SiteConfig.ContactEmail</a> with the subject <strong>Account Deletion Request</strong> and your registered phone number or email. We verify ownership and process requests promptly (within statutory timelines under the DPDP Act, 2023).</p>
+    </section>
+
+    <section id="what-happens" class="pl-sec">
+        <h2><span>3</span>Data deleted vs. retained</h2>
+        <table class="pl-table">
+            <thead><tr><th>Data category</th><th>Action on account deletion</th><th>Notes</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Profile &amp; login credentials</strong></td><td>Permanently deleted</td><td>Name, email, phone number, password hash, and profile photo are removed immediately.</td></tr>
+                <tr><td><strong>Saved delivery addresses</strong></td><td>Permanently deleted</td><td>Stored shipping address details are removed from your account.</td></tr>
+                <tr><td><strong>Orders &amp; GST invoices</strong></td><td>Retained (unlinked from account)</td><td>Required by Indian GST, tax, and accounting law and to fulfil any active shipment in transit.</td></tr>
+            </tbody>
+        </table>
+    </section>
+</PolicyPage>
+
+@code {
+    private string _confirmation = "";
+    private string? _error;
+    private bool _busy;
+    private bool _deleted;
+
+    private static readonly IReadOnlyList<PolicyPage.Section> _sections = new PolicyPage.Section[]
+    {
+        new("in-app", "Delete immediately"),
+        new("by-email", "Request by email"),
+        new("what-happens", "Data deleted vs. retained"),
+    };
+
+    private async Task HandleDeleteAsync()
+    {
+        if (_busy) return;
+        _error = null;
+        if (!string.Equals(_confirmation.Trim(), "DELETE", StringComparison.OrdinalIgnoreCase))
+        {
+            _error = "Please type DELETE to confirm permanent account deletion.";
+            return;
+        }
+
+        _busy = true;
+        var res = await Auth.DeleteAccountAsync(_confirmation.Trim());
+        _busy = false;
+        if (res.Success)
+        {
+            _deleted = true;
+            _confirmation = "";
+        }
+        else
+        {
+            _error = res.Message ?? "We could not delete your account. Please try again.";
+        }
+    }
+}

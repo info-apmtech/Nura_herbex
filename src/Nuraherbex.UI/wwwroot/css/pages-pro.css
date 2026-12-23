@@ -458,7 +458,8 @@
 .vf-shell .vf-page > div > div:first-child { margin-top: -34px; }
 @media (max-width: 640px) { .vf-hero-inner { padding-bottom: 50px; } }
 /* While the navigation drawer is open the assistant and back-to-top stay out of the way */
-body:has(.nhd) .sa-widget, body:has(.nhd) .nh-btt { visibility: hidden; }
+body:has(.nhd) .sa-widget, body:has(.nhd) .nh-btt, body:has(.nhd) .nh-admin-fab { visibility: hidden; }
+@media print { .nh-admin-fab { display: none; } }
 
 /* ---------- Quality page: light brand surfaces (replaces the old dark skin) ---------- */
 .vf-light { padding-top: 0; background: linear-gradient(180deg, #faf8fd, #fff 60%); font-family: var(--nh-font-sans); color: #4b5563; }

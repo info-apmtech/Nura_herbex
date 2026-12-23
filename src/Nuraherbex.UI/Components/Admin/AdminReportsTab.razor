@@ -167,7 +167,10 @@
     protected override async Task OnInitializedAsync()
     {
         var res = await Api.AdminReportsAsync();
-        if (res.Success) _catalog = res.Reports;
+        if (res.Success)
+            _catalog = Project.IsMidFit
+                ? res.Reports.Where(r => r.Key is not ("orders" or "payments" or "customers" or "tasks")).ToList()
+                : res.Reports;
         if (_catalog.Count > 0 && _catalog.All(c => c.Key != _key)) _key = _catalog[0].Key;
         await SetRangeAsync("30");
     }

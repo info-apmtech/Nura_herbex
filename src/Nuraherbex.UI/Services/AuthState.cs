@@ -70,6 +70,13 @@ public class AuthState(ApiClient api, SessionTokens tokens, BrowserInterop brows
         return res;
     }
 
+    public async Task<ApiResult> DeleteAccountAsync(string confirmation)
+    {
+        var res = await api.DeleteMeAsync(new DeleteAccountRequest { Confirmation = confirmation });
+        if (res.Success) await SignOutAsync();
+        return res;
+    }
+
     public async Task SignOutAsync()
     {
         Customer = null;

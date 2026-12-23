@@ -14,6 +14,11 @@ namespace Nuraherbex.Api.Controllers;
 public class OrganizationController(NuraDbContext db, RightsService rightsService, IConfiguration config, ILogger<OrganizationController> log) : StaffControllerBase(rightsService)
 {
     private static readonly HashSet<string> MidFitOnlyKeys = new(StringComparer.OrdinalIgnoreCase) { "doctor_portal", "doctor_completed" };
+    private static readonly HashSet<string> NeuraHerbexOnlyKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "overview", "orders", "payments", "shipping", "customers", "stock", "products", "coupons", "reviews",
+        "care", "bulk_messages", "tasks", "batches", "formulation", "content"
+    };
 
     // ---- Pages and presets ---------------------------------------------------------------------
 
@@ -22,11 +27,16 @@ public class OrganizationController(NuraDbContext db, RightsService rightsServic
     {
         var isMidFit = ProjectConfig.IsMidFit(config["ProjectName"]);
         var pages = PageCatalog.Pages
-            .Where(p => isMidFit || !MidFitOnlyKeys.Contains(p.Key))
+            .Where(p => isMidFit ? !NeuraHerbexOnlyKeys.Contains(p.Key) : !MidFitOnlyKeys.Contains(p.Key))
             .Select(p => new PageDefDto
             {
-                Key = p.Key, Label = p.Label, Group = p.Group, Kind = p.Kind, Description = p.Description,
-                LimitedLabel = PageCatalog.LevelLabel(p.Key, 1), FullLabel = PageCatalog.LevelLabel(p.Key, 2),
+                Key = p.Key,
+                Label = isMidFit && p.Key == "interested" ? "Interested" : p.Label,
+                Group = p.Group,
+                Kind = p.Kind,
+                Description = p.Description,
+                LimitedLabel = PageCatalog.LevelLabel(p.Key, 1),
+                FullLabel = PageCatalog.LevelLabel(p.Key, 2),
             }).ToList();
 
         var presets = PageCatalog.Presets
@@ -36,9 +46,11 @@ public class OrganizationController(NuraDbContext db, RightsService rightsServic
                 Name = p.Name,
                 Hint = p.Hint,
                 Rights = isMidFit
-                    ? new Dictionary<string, int>(p.Rights)
+                    ? p.Rights.Where(r => !NeuraHerbexOnlyKeys.Contains(r.Key)).ToDictionary(r => r.Key, r => r.Value)
                     : p.Rights.Where(r => !MidFitOnlyKeys.Contains(r.Key)).ToDictionary(r => r.Key, r => r.Value),
-            }).ToList();
+            })
+            .Where(p => p.Rights.Count > 0)
+            .ToList();
 
         return new() { Success = true, Pages = pages, Presets = presets };
     }

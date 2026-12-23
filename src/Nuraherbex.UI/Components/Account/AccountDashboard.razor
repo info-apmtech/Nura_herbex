@@ -246,6 +246,36 @@
                     </div>
                 </form>
             </section>
+
+            <section class="customer-account-panel customer-account-danger-panel max-w-3xl bg-[#0e0a1b] border border-red-500/20 p-6 sm:p-8 rounded-lg shadow-xl">
+                <div class="customer-account-panel-heading">
+                    <span class="customer-account-icon customer-account-danger-icon"><Icon Name="Trash2" Size="18" /></span>
+                    <div>
+                        <h2>Delete account</h2>
+                        <p>Permanently delete your Nura Herbex customer account, saved shipping address, profile photo, and login credentials. Order &amp; GST invoice records are retained only where required by Indian tax law.</p>
+                    </div>
+                </div>
+
+                <form class="customer-account-form" @onsubmit="DeleteAccountAsync" @onsubmit:preventDefault>
+                    <div class="customer-account-form-grid">
+                        <label>
+                            Type <strong>DELETE</strong> to confirm
+                            <input type="text" required maxlength="12" autocomplete="off" placeholder="DELETE" @bind="_deleteConfirmation" @bind:event="oninput" />
+                        </label>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_deleteError))
+                    {
+                        <p class="customer-account-form-error" role="alert">@_deleteError</p>
+                    }
+                    <div class="customer-account-form-footer">
+                        <p>This action cannot be undone. You will be signed out immediately after deletion.</p>
+                        <button type="submit" class="customer-account-danger-btn" disabled="@_deletingAccount">
+                            <Icon Name="Trash2" Size="15" />
+                            @(_deletingAccount ? "Deleting…" : "Delete my account")
+                        </button>
+                    </div>
+                </form>
+            </section>
         </div>
     }
     @if (_activeTab == "orders")
@@ -696,6 +726,9 @@ else
     private string _currentPassword = "", _newPassword = "", _confirmPassword = "";
     private string? _passwordError, _passwordSavedMessage;
     private bool _savingProfile, _savingPhoto, _savingPassword;
+    private string _deleteConfirmation = "";
+    private string? _deleteError;
+    private bool _deletingAccount;
     private int _photoInputVersion;
     private AddressDto _addr = new();
     private bool _savingAddress;
@@ -889,6 +922,29 @@ else
         else
         {
             _passwordError = response.Message ?? "We could not update your password. Please try again.";
+        }
+    }
+
+    private async Task DeleteAccountAsync()
+    {
+        if (_deletingAccount) return;
+        _deleteError = null;
+        if (!string.Equals(_deleteConfirmation.Trim(), "DELETE", StringComparison.OrdinalIgnoreCase))
+        {
+            _deleteError = "Please type DELETE to confirm permanent account deletion.";
+            return;
+        }
+
+        _deletingAccount = true;
+        var response = await Auth.DeleteAccountAsync(_deleteConfirmation.Trim());
+        _deletingAccount = false;
+        if (response.Success)
+        {
+            Nav.NavigateTo("/account", replace: true);
+        }
+        else
+        {
+            _deleteError = response.Message ?? "We could not delete your account right now. Please try again.";
         }
     }
     private async Task HandleAddressSave()
