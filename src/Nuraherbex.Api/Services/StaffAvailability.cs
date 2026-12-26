@@ -17,20 +17,52 @@ public class StaffAvailability(NuraDbContext db)
     public static bool IsOnline(Employee e) => e.IsActive && e.LastSeenAt is { } s && s >= OnlineCutoff();
 
     /// <summary>Like <see cref="CheckInAsync"/> but skips the write if they checked in within the last 20 seconds. Used on every staff request.</summary>
-    public Task TouchAsync(long employeeId) =>
-        db.Employees.Where(e => e.Id == employeeId && (e.LastSeenAt == null || e.LastSeenAt < DateTime.UtcNow.AddSeconds(-20)))
-            .ExecuteUpdateAsync(s => s.SetProperty(e => e.LastSeenAt, DateTime.UtcNow));
+    public async Task TouchAsync(long employeeId)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.Employees.Where(e => e.Id == employeeId && (e.LastSeenAt == null || e.LastSeenAt < DateTime.UtcNow.AddSeconds(-20)))
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.LastSeenAt, DateTime.UtcNow));
+            return;
+        }
+        var emp = await db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId && (e.LastSeenAt == null || e.LastSeenAt < DateTime.UtcNow.AddSeconds(-20)));
+        if (emp is not null) { emp.LastSeenAt = DateTime.UtcNow; await db.SaveChangesAsync(); }
+    }
 
     /// <summary>Marks the person as present. Called on sign-in and by every portal check-in.</summary>
-    public Task CheckInAsync(long employeeId) =>
-        db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(s => s.SetProperty(e => e.LastSeenAt, DateTime.UtcNow));
+    public async Task CheckInAsync(long employeeId)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(s => s.SetProperty(e => e.LastSeenAt, DateTime.UtcNow));
+            return;
+        }
+        var emp = await db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId);
+        if (emp is not null) { emp.LastSeenAt = DateTime.UtcNow; await db.SaveChangesAsync(); }
+    }
 
     /// <summary>Marks the person as signed out so they stop receiving new work straight away.</summary>
-    public Task CheckOutAsync(long employeeId) =>
-        db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(s => s.SetProperty(e => e.LastSeenAt, (DateTime?)null));
+    public async Task CheckOutAsync(long employeeId)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(s => s.SetProperty(e => e.LastSeenAt, (DateTime?)null));
+            return;
+        }
+        var emp = await db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId);
+        if (emp is not null) { emp.LastSeenAt = null; await db.SaveChangesAsync(); }
+    }
 
-    public Task SetWhatsAppActiveAsync(long employeeId, bool active) =>
-        db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(s => s.SetProperty(e => e.WhatsAppActive, active));
+    public async Task SetWhatsAppActiveAsync(long employeeId, bool active)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(s => s.SetProperty(e => e.WhatsAppActive, active));
+            return;
+        }
+        var emp = await db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId);
+        if (emp is not null) { emp.WhatsAppActive = active; await db.SaveChangesAsync(); }
+    }
 
     public Task<bool> IsWhatsAppActiveAsync(long employeeId) =>
         db.Employees.AsNoTracking().Where(e => e.Id == employeeId).Select(e => e.WhatsAppActive).FirstOrDefaultAsync();

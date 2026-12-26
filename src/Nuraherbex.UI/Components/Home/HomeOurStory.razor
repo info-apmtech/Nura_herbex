@@ -23,7 +23,7 @@
 
     <div class="nh-story-inner">
         <div class="nh-story-box">
-            <span class="nh-story-kicker">@(Project.IsMidFit ? "THE MIDFIT MISSION" : Content.P("home.story.kicker"))</span>
+            <span class="nh-story-kicker">@(Project.IsMidFit ? "THE MEDFITS MISSION" : Content.P("home.story.kicker"))</span>
             
             <h2 class="nh-story-title">
                 @if (Project.IsMidFit)
@@ -40,11 +40,11 @@
 
             <p class="nh-story-text">
                 @(Project.IsMidFit 
-                    ? "At MidFit, we believe fitness should be personal, scientifically validated and sustainable. Every member gets a dedicated 1-on-1 coach, doctor clinical evaluation, customized diet blueprint and everyday WhatsApp tracking."
+                    ? "At Medfits, we believe fitness should be personal, scientifically validated and sustainable. Every member gets a dedicated 1-on-1 coach, doctor clinical evaluation, customized diet blueprint and everyday WhatsApp tracking."
                     : Content.P("home.story.text"))
             </p>
 
-            <button @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20know%20more" : "/our-story")' class="nh-story-btn" aria-label="Learn more">
+            <button @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20Medfits,%20I%20would%20like%20to%20know%20more" : "/our-story")' class="nh-story-btn" aria-label="Learn more">
                 <span>@(Project.IsMidFit ? "Book Free Consultation" : Content.P("home.story.button"))</span>
                 <span style="font-size: 15px; font-weight: 800;">→</span>
             </button>

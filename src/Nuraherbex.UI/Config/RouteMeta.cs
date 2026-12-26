@@ -67,10 +67,10 @@ public static class RouteMeta
         if (project?.IsMidFit == true)
         {
             return new PageMeta(
-                "MidFit — Fitness & Wellness Workspace",
-                "MidFit administration and team workspace for fitness consultations, leads, tasks and operations.",
-                "https://crm.medfits.in/admin",
-                "MidFit Workspace");
+                "Medfits — Fitness & Wellness Workspace",
+                "Medfits administration and team workspace for fitness consultations, leads, tasks and operations.",
+                "https://leads.medfits.in/admin",
+                "Medfits Workspace");
         }
         return Admin;
     }
@@ -80,10 +80,10 @@ public static class RouteMeta
         if (project?.IsMidFit == true)
         {
             return new PageMeta(
-                "MidFit — Fitness & Wellness Workspace | Elite Transformation Programs",
+                "Medfits — Fitness & Wellness Workspace | Elite Transformation Programs",
                 "Personalized 1-on-1 fitness coaching, doctor-backed clinical evaluations, tailored nutrition planning, and everyday accountability.",
-                "https://crm.medfits.in/",
-                "MidFit — Fitness & Wellness");
+                "https://leads.medfits.in/",
+                "Medfits — Fitness & Wellness");
         }
         return Home;
     }

@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject ApiClient Api
 @inject NavigationManager Nav
+@inject ProjectState Project
 
 <div class="bell">
     <button type="button" class="admin-icon-btn bell-btn" aria-label="@($"Notifications, {_unread} unread")" aria-expanded="@_open" @onclick="Toggle">
@@ -23,7 +24,7 @@
             </header>
 
             <div class="bell-categories">
-                @foreach (var cat in _categories)
+                @foreach (var cat in ActiveCategories)
                 {
                     var catKey = cat.Key;
                     var isActive = _activeCategory == catKey;
@@ -102,6 +103,13 @@
         new(NotificationCategories.Orders, "Orders"),
         new(NotificationCategories.Tasks, "Tasks"),
     };
+    private static readonly CategoryTab[] _midFitCategories =
+    {
+        new(NotificationCategories.All, "All"),
+        new(NotificationCategories.FollowUps, "Follow-ups"),
+        new(NotificationCategories.Leads, "Leads"),
+    };
+    private CategoryTab[] ActiveCategories => Project.IsMidFit ? _midFitCategories : _categories;
 
     protected override async Task OnInitializedAsync()
     {
@@ -174,18 +182,21 @@
         return _items.Count(i => !i.IsRead && NotificationCategories.MatchesCategory(i.Kind, catKey));
     }
 
+    private bool AllowedInProject(NotificationDto n) =>
+        !Project.IsMidFit || (n.Kind != "order" && n.Category is not (NotificationCategories.Orders or NotificationCategories.Tasks));
+
     private List<NotificationDto> FilteredItems
     {
         get
         {
-            if (_activeCategory == NotificationCategories.All) return _items;
+            if (_activeCategory == NotificationCategories.All) return _items.Where(AllowedInProject).ToList();
             if (_categoryItems.TryGetValue(_activeCategory, out var itemsForCat) && itemsForCat.Count > 0)
-                return itemsForCat;
+                return itemsForCat.Where(AllowedInProject).ToList();
 
-            var fromAll = _items.Where(i => NotificationCategories.MatchesCategory(i.Kind, _activeCategory)).ToList();
+            var fromAll = _items.Where(i => AllowedInProject(i) && NotificationCategories.MatchesCategory(i.Kind, _activeCategory)).ToList();
             if (fromAll.Count > 0) return fromAll;
 
-            return itemsForCat ?? fromAll;
+            return (itemsForCat ?? fromAll).Where(AllowedInProject).ToList();
         }
     }
 

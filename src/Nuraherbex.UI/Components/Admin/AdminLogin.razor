@@ -8,7 +8,7 @@
         <span class="al-orb o2" aria-hidden="true"></span>
         <span class="al-grid" aria-hidden="true"></span>
 
-        <a href="@(Project.IsMidFit ? "/admin" : "/")" class="al-brand" aria-label="@(Project.IsMidFit ? "MidFit workspace" : "Nura Herbex home")">
+        <a href="@(Project.IsMidFit ? "/admin" : "/")" class="al-brand" aria-label="@(Project.IsMidFit ? "Medfits workspace" : "Nura Herbex home")">
             @if (Project.IsMidFit)
             {
                 <span class="admin-brand-symbol" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:24px;box-shadow:0 4px 14px rgba(115,45,189,0.35);font-family:Inter,system-ui,sans-serif;flex-shrink:0;">M</span>
@@ -44,7 +44,7 @@
             }
         </div>
 
-        <small class="al-foot">@(Project.IsMidFit ? "MidFit · Fitness and wellness workspace" : "Nura Herbex · Ancient wisdom for modern living")</small>
+        <small class="al-foot">@(Project.IsMidFit ? "Medfits · Fitness and wellness workspace" : "Nura Herbex · Ancient wisdom for modern living")</small>
     </section>
 
     <section class="al-form">
@@ -79,7 +79,7 @@
             <div class="al-secure"><Icon Name="ShieldCheck" Size="15" /> Encrypted session · authorised team members only</div>
             @if (Project.IsMidFit)
             {
-                <a class="al-back" href="/">← Back to MidFit</a>
+                <a class="al-back" href="/">← Back to Medfits</a>
             }
             else
             {

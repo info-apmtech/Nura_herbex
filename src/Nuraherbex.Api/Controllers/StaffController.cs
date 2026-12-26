@@ -208,26 +208,49 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
                 baseQuery = baseQuery.Where(l => l.CreatedAt >= filterFromUtc.Value && l.CreatedAt < filterToUtc.Value);
             }
 
+            var isMidFit = ProjectConfig.IsMidFit(config["ProjectName"]);
             // The Leads panel is split into tabs by what needs doing (new today / older and still unopened / follow-up / no answer / not interested);
             // the other panels keep one count per status.
             var newFrom = todayStart.AddDays(-1); // "New" = arrived today or yesterday (Indian days); anything earlier and still unopened is "Older, not opened"
             var bucketed = view == LeadViews.Leads;
+
+            IQueryable<Lead>? convertedQuery = null;
+            if (isMidFit && bucketed && !isSearching)
+            {
+                convertedQuery = InView(db.Leads.AsNoTracking(), LeadViews.Care);
+                if (!CanAll(LeadViews.Leads)) convertedQuery = convertedQuery.Where(l => l.AssignedToEmployeeId == MyId);
+                else if (assignee == "unassigned") convertedQuery = convertedQuery.Where(l => l.AssignedToEmployeeId == null);
+                else if (assignee == "me") convertedQuery = convertedQuery.Where(l => l.AssignedToEmployeeId == MyId);
+                else if (long.TryParse(assignee, out var cid)) convertedQuery = convertedQuery.Where(l => l.AssignedToEmployeeId == cid);
+
+                if (!string.IsNullOrWhiteSpace(source))
+                    convertedQuery = LeadSources.TryParse(source, out var sourceEnum2) ? convertedQuery.Where(l => l.Source == sourceEnum2) : convertedQuery.Where(_ => false);
+                if (filterFromUtc.HasValue && filterToUtc.HasValue)
+                    convertedQuery = convertedQuery.Where(l => l.CreatedAt >= filterFromUtc.Value && l.CreatedAt < filterToUtc.Value);
+            }
+
             Dictionary<string, int> statusCounts;
             if (bucketed)
             {
                 statusCounts = [];
                 foreach (var b in LeadBuckets.All) statusCounts[b] = await InBucket(baseQuery, b, newFrom).CountAsync();
+                if (isMidFit)
+                    statusCounts[LeadStatuses.Converted] = convertedQuery is not null
+                        ? await convertedQuery.CountAsync()
+                        : await baseQuery.CountAsync(l => l.CustomerSince != null && l.Status == Nuraherbex.Shared.Models.LeadStatus.Converted);
             }
             else
                 statusCounts = (await baseQuery.GroupBy(l => l.Status).Select(g => new { g.Key, N = g.Count() }).ToListAsync()).ToDictionary(c => c.Key.ToCode(), c => c.N);
 
             var filtered = string.IsNullOrWhiteSpace(status)
                 ? baseQuery
-                : bucketed && LeadBuckets.All.Contains(status.Trim().ToLowerInvariant())
-                    ? InBucket(baseQuery, status.Trim().ToLowerInvariant(), newFrom)
-                    : LeadStatuses.TryParse(status, out var statusEnum)
-                        ? baseQuery.Where(l => l.Status == statusEnum)
-                        : baseQuery.Where(_ => false);
+                : isMidFit && bucketed && string.Equals(status.Trim(), LeadStatuses.Converted, StringComparison.OrdinalIgnoreCase) && convertedQuery is not null
+                    ? convertedQuery
+                    : bucketed && LeadBuckets.All.Contains(status.Trim().ToLowerInvariant())
+                        ? InBucket(baseQuery, status.Trim().ToLowerInvariant(), newFrom)
+                        : LeadStatuses.TryParse(status, out var statusEnum)
+                            ? baseQuery.Where(l => l.Status == statusEnum)
+                            : baseQuery.Where(_ => false);
             // Follow-up and No answer tabs are a work list: leads with a follow-up due today come first, then the rest by their next due date
             // (missed ones before tomorrow's and later ones, leads with nothing booked last). Hot leads sort by priority first. Other lists show the latest conversations at the bottom.
             var byDue = bucketed && status?.Trim().ToLowerInvariant() is LeadBuckets.FollowUp or LeadBuckets.NoAnswer;
@@ -496,7 +519,7 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
                     if (isMidFit)
                     {
                         var prodName = !string.IsNullOrWhiteSpace(r.ProductInterest) ? r.ProductInterest.Trim() : "our fitness consultation";
-                        msgBody = $"Hello {lead.Name}! 💪 Thank you for reaching out to MidFit regarding {prodName}.\n\nOur fitness advisor is here to help you with consultation, workout programs, and exclusive membership offers. How can we assist you today?";
+                        msgBody = $"Hello {lead.Name}! 💪 Thank you for reaching out to Medfits regarding {prodName}.\n\nOur fitness advisor is here to help you with consultation, workout programs, and exclusive membership offers. How can we assist you today?";
                     }
                     else
                     {
@@ -647,6 +670,14 @@ public class StaffController(NuraDbContext db, LeadService leads, WhatsAppServic
         var lead = await db.Leads.FirstOrDefaultAsync(l => l.Id == id);
         if (lead is null) return null;
         var page = PageOf(lead); // customers follow Customer care rights, interested leads follow Hot leads rights
+        var isMidFit = ProjectConfig.IsMidFit(config["ProjectName"]);
+        if (isMidFit && lead.CustomerSince != null)
+        {
+            var hasMidFitRight = Level(page) >= 1 || Level(LeadViews.Leads) >= 1 || Level(LeadViews.Interested) >= 1 || Level("followups") >= 1 || Level("doctor_completed") >= 1;
+            if (!hasMidFitRight) return null;
+            var canAllMidFit = CanAll(page) || CanAll(LeadViews.Leads) || CanAll(LeadViews.Interested) || CanAll("followups") || CanAll("doctor_completed");
+            return !canAllMidFit && lead.AssignedToEmployeeId != MyId && lead.PendingTransferToEmployeeId != MyId ? null : lead;
+        }
         if (Level(page) < 1) return null;
         return !CanAll(page) && lead.AssignedToEmployeeId != MyId && lead.PendingTransferToEmployeeId != MyId ? null : lead;
     }

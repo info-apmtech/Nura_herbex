@@ -69,7 +69,7 @@
                     <i style="background:#235b40"></i><span>All leads</span><strong>@Total</strong><small>Not yet interested or ordered</small>
                 </button>
             }
-            @foreach (var s in KpiStatuses)
+            @foreach (var s in VisibleKpiStatuses)
             {
                 var status = s;
                 <button type="button" class="@KpiClass(status)" @onclick="() => SetStatusAsync(status)">
@@ -80,7 +80,7 @@
         else
         {
             <button type="button" class="@QuickClass("")" @onclick='() => _quick = ""'>
-                <i style="background:#235b40"></i><span>@(Mode == LeadViews.Care ? "Customers" : "Hot leads")</span><strong>@Total</strong><small>@(Mode == LeadViews.Care ? "Paid customers" : "Showed interest, not ordered yet")</small>
+                <i style="background:#235b40"></i><span>@(Mode == LeadViews.Care ? "Customers" : Project.IsMidFit ? "Interested" : "Hot leads")</span><strong>@Total</strong><small>@(Mode == LeadViews.Care ? "Paid customers" : Project.IsMidFit ? "Interested leads ready for consultation or conversion" : "Showed interest, not ordered yet")</small>
             </button>
             <button type="button" class="@QuickClass("unread")" @onclick='() => _quick = "unread"'>
                 <i style="background:#2b6a98"></i><span>Unread</span><strong>@_unreadTotal</strong><small>Messages waiting for a reply</small>
@@ -138,7 +138,7 @@
                         </button>
                     }
 
-                    <span class="ld-board-total"><strong>@Total</strong> @(Mode == LeadViews.Care ? "customers" : Mode == LeadViews.Interested ? "hot leads" : Mode == "no_answer" ? "no-answer leads" : "leads")</span>
+                    <span class="ld-board-total"><strong>@Total</strong> @(Mode == LeadViews.Care ? "customers" : Mode == LeadViews.Interested ? (Project.IsMidFit ? "interested leads" : "hot leads") : Mode == "no_answer" ? "no-answer leads" : "leads")</span>
                     <button type="button" class="ld-refresh" title="Refresh" aria-label="Refresh" @onclick="() => LoadAsync(true)"><Icon Name="RefreshCw" Size="14" Class="@(_loading ? "animate-spin" : "")" /></button>
 
                     @* Add Lead button *@
@@ -294,7 +294,7 @@
                     else if (Mode == LeadViews.Leads)
                     {
                         @if (Everyone) { <button type="button" role="tab" class="@TabClass("")" @onclick='() => SetStatusAsync("")'>All <b>@Total</b></button> }
-                        @foreach (var s in KpiStatuses)
+                        @foreach (var s in VisibleKpiStatuses)
                         {
                             var status = s;
                             <button type="button" role="tab" class="@TabClass(status)" @onclick="() => SetStatusAsync(status)">@Label(status) <b>@_counts.GetValueOrDefault(status)</b></button>
@@ -570,7 +570,7 @@
                             <button type="button" class="ld-btn" style="background:#dcfce7;border-color:#86efac;color:#166534;font-weight:600;" @onclick="() => _showPaymentDialog = true"><Icon Name="CreditCard" Size="13" /> Convert (Paid)</button>
                             <button type="button" class="ld-btn" style="background:#ffedd5;border-color:#ea580c;color:#c2410c;font-weight:600;" @onclick="() => _showConsultationDialog = true"><Icon Name="Calendar" Size="13" /> Book Free Doctor Consultation</button>
                         }
-                        <button type="button" class="ld-btn" style="background:#fef3c7;border-color:#f59e0b;color:#b45309;font-weight:600;" @onclick="() => _composer = true"><Icon Name="Flame" Size="13" /> Hot Leads Follow-up</button>
+                        <button type="button" class="ld-btn" style="background:#fef3c7;border-color:#f59e0b;color:#b45309;font-weight:600;" @onclick="() => _composer = true"><Icon Name="Flame" Size="13" /> @(Project.IsMidFit ? "Interested Follow-up" : "Hot Leads Follow-up")</button>
                     }
                     else if (lead.Status == LeadStatuses.NoAnswer)
                     {
@@ -862,7 +862,7 @@
                                     @if (lead.IsCustomer)
                                     {
                                         <dt>Converted by</dt><dd>@(lead.ConvertedByName ?? "A website order")</dd>
-                                        <dt>Customer since</dt><dd>@(lead.CustomerSince is { } cs ? AdminFmt.DateTimeShort(cs) : "—")</dd>
+                                        <dt>@(Project.IsMidFit ? "Member since" : "Customer since")</dt><dd>@(lead.CustomerSince is { } cs ? AdminFmt.DateTimeShort(cs) : "—")</dd>
                                     }
                                 </dl>
                                 <div class="ld-notes-box">
@@ -927,7 +927,7 @@
 
                         <section class="ld-sec">
                             <h4>
-                                <span>No Answer Follow-up</span>
+                                <span>@(Project.IsMidFit ? "Follow-ups" : "No Answer Follow-up")</span>
                                 @if (lead.Status != LeadStatuses.New)
                                 {
                                     <button type="button" class="ld-link" @onclick="() => _composer = true">+ Schedule</button>
@@ -951,51 +951,54 @@
                             @if (closedFu.Count > 2) { <button type="button" class="ld-link" @onclick="() => _showAllFu = !_showAllFu">@(_showAllFu ? "Show fewer" : $"Show all {closedFu.Count} finished")</button> }
                         </section>
 
-                        <section class="ld-sec">
-                            <h4>Orders <button type="button" class="ld-link" @onclick="() => _orderDialog = true">+ Create order</button></h4>
-                            @if (_selected.Orders.Count == 0)
-                            {
-                                <p class="fu-hint">No orders yet. When the customer agrees to buy, use <strong>Create order</strong>.</p>
-                            }
-                            else
-                            {
-                                <div class="lo-stats">
-                                    <div><span>Orders</span><strong>@lead.OrderCount</strong></div>
-                                    <div><span>Lifetime</span><strong>₹@AdminFmt.Inr(lead.LifetimeValue)</strong></div>
-                                    <div><span>Last order</span><strong>@(lead.LastOrderAt is { } lo ? AdminFmt.DateTimeShort(lo) : "—")</strong></div>
-                                </div>
-                                <div class="lo-orders">
-                                    @foreach (var o in _selected.Orders)
-                                    {
-                                        <div class="lo-order">
-                                            <div>
-                                                <strong>@o.Id</strong>
-                                                <small>@o.Items</small>
-                                                <small>
-                                                    @AdminFmt.DateTimeShort(o.CreatedAt) ·
-                                                    @(o.PaymentStatus == "COD_COLLECTED" ? "COD collected" : o.PaymentMethod == "COD" ? "Cash on delivery" : "Paid") ·
-                                                    @(o.ShippingMode == ShippingMode.Offline ? "Offline" : "Online")
-                                                    @(string.IsNullOrEmpty(o.Awb) ? "" : " · " + o.Courier + " " + o.Awb)
-                                                </small>
-                                                @if (!string.IsNullOrWhiteSpace(o.OfflineDispatchNote))
-                                                {
-                                                    <small>Note: @o.OfflineDispatchNote</small>
-                                                }
-                                                <div class="lo-inv-links">
-                                                    <button type="button" class="ld-link" @onclick="() => OpenOrderInvoiceAsync(o.Id)">View Invoice</button>
-                                                    <span>·</span>
-                                                    <button type="button" class="ld-link" @onclick="() => DownloadOrderInvoiceAsync(o.Id)">Download PDF</button>
+                        @if (!Project.IsMidFit)
+                        {
+                            <section class="ld-sec">
+                                <h4>Orders <button type="button" class="ld-link" @onclick="() => _orderDialog = true">+ Create order</button></h4>
+                                @if (_selected.Orders.Count == 0)
+                                {
+                                    <p class="fu-hint">No orders yet. When the customer agrees to buy, use <strong>Create order</strong>.</p>
+                                }
+                                else
+                                {
+                                    <div class="lo-stats">
+                                        <div><span>Orders</span><strong>@lead.OrderCount</strong></div>
+                                        <div><span>Lifetime</span><strong>₹@AdminFmt.Inr(lead.LifetimeValue)</strong></div>
+                                        <div><span>Last order</span><strong>@(lead.LastOrderAt is { } lo ? AdminFmt.DateTimeShort(lo) : "—")</strong></div>
+                                    </div>
+                                    <div class="lo-orders">
+                                        @foreach (var o in _selected.Orders)
+                                        {
+                                            <div class="lo-order">
+                                                <div>
+                                                    <strong>@o.Id</strong>
+                                                    <small>@o.Items</small>
+                                                    <small>
+                                                        @AdminFmt.DateTimeShort(o.CreatedAt) ·
+                                                        @(o.PaymentStatus == "COD_COLLECTED" ? "COD collected" : o.PaymentMethod == "COD" ? "Cash on delivery" : "Paid") ·
+                                                        @(o.ShippingMode == ShippingMode.Offline ? "Offline" : "Online")
+                                                        @(string.IsNullOrEmpty(o.Awb) ? "" : " · " + o.Courier + " " + o.Awb)
+                                                    </small>
+                                                    @if (!string.IsNullOrWhiteSpace(o.OfflineDispatchNote))
+                                                    {
+                                                        <small>Note: @o.OfflineDispatchNote</small>
+                                                    }
+                                                    <div class="lo-inv-links">
+                                                        <button type="button" class="ld-link" @onclick="() => OpenOrderInvoiceAsync(o.Id)">View Invoice</button>
+                                                        <span>·</span>
+                                                        <button type="button" class="ld-link" @onclick="() => DownloadOrderInvoiceAsync(o.Id)">Download PDF</button>
+                                                    </div>
+                                                </div>
+                                                <div class="lo-order-end">
+                                                    <b>₹@AdminFmt.Inr(o.TotalAmount)</b>
+                                                    <span class="@($"ld-pill {OrderTone(o.FulfillmentStatus)}")">@o.DeliveryStatus</span>
                                                 </div>
                                             </div>
-                                            <div class="lo-order-end">
-                                                <b>₹@AdminFmt.Inr(o.TotalAmount)</b>
-                                                <span class="@($"ld-pill {OrderTone(o.FulfillmentStatus)}")">@o.DeliveryStatus</span>
-                                            </div>
-                                        </div>
-                                    }
-                                </div>
-                            }
-                        </section>
+                                        }
+                                    </div>
+                                }
+                            </section>
+                        }
 
                         <details class="ld-more">
                             <summary>History, owner changes &amp; WhatsApp consent</summary>
@@ -1207,7 +1210,7 @@
                         <div style="margin-left:24px;background:#fff;border:1px solid #86efac;border-radius:8px;padding:8px 12px;font-size:12px;color:#14532d;line-height:1.4;">
                             @if (Project.IsMidFit)
                             {
-                                <em>"Hello @(string.IsNullOrWhiteSpace(_newLeadForm.FullName) ? "{CustomerName}" : _newLeadForm.FullName.Trim())! 💪 Thank you for reaching out to MidFit regarding @(string.IsNullOrWhiteSpace(_newLeadForm.ProductInterest) ? "our fitness consultation" : _newLeadForm.ProductInterest.Trim()). Our fitness advisor is here to help you. How can we assist you today?"</em>
+                                <em>"Hello @(string.IsNullOrWhiteSpace(_newLeadForm.FullName) ? "{CustomerName}" : _newLeadForm.FullName.Trim())! 💪 Thank you for reaching out to Medfits regarding @(string.IsNullOrWhiteSpace(_newLeadForm.ProductInterest) ? "our fitness consultation" : _newLeadForm.ProductInterest.Trim()). Our fitness advisor is here to help you. How can we assist you today?"</em>
                             }
                             else
                             {
@@ -1251,6 +1254,8 @@
     private static readonly string[] ViewTabs = [LeadViews.Leads, "transfers", "no_answer", LeadViews.Interested, LeadViews.Care];
     /// <summary>Tabs of the Leads panel: new (today and yesterday), older and still unopened, follow-up, no answer, not interested.</summary>
     private static readonly string[] KpiStatuses = LeadBuckets.All;
+    private static readonly string[] MidFitKpiStatuses = [..LeadBuckets.All, LeadStatuses.Converted];
+    private string[] VisibleKpiStatuses => Project.IsMidFit ? MidFitKpiStatuses : KpiStatuses;
     /// <summary>A lead becomes a customer only through a paid order, so "Converted" is not a choice here.</summary>
     private static readonly string[] EditableStatuses = [LeadStatuses.New, LeadStatuses.Interested, LeadStatuses.FollowUp, LeadStatuses.NotInterested];
     private static readonly string[] Palette = ["#235b40", "#2f6f8f", "#7a5aa6", "#b5792a", "#a24b5a", "#3f7d7a", "#5b6f2c"];
@@ -1585,7 +1590,7 @@
                 var otherPanels = all.Where(l => l.Status == LeadStatuses.Interested || l.IsCustomer).ToList();
                 if (otherPanels.Count > 0)
                 {
-                    cols.Add(new("Hot Leads & Care", "Matching leads from other panels", "#6366f1", otherPanels));
+                    cols.Add(new(Project.IsMidFit ? "Interested & Converted" : "Hot Leads & Care", "Matching leads from other panels", "#6366f1", otherPanels));
                 }
                 return cols;
         }
@@ -1605,13 +1610,13 @@
 
     private string QuickClass(string quick) => $"ld-kpi {(_quick == quick ? "is-active" : "")}";
 
-    private string EmptyTitle => Mode switch { "transfers" => "No pending transfers", "no_answer" => "No unanswered leads", LeadViews.Care => "No customers yet", LeadViews.Interested => "No hot leads yet", _ => "No leads yet" };
+    private string EmptyTitle => Mode switch { "transfers" => "No pending transfers", "no_answer" => "No unanswered leads", LeadViews.Care => "No customers yet", LeadViews.Interested => Project.IsMidFit ? "No interested leads yet" : "No hot leads yet", _ => "No leads yet" };
     private string EmptyHint => Mode switch
     {
         "transfers" => "Leads transferred to you by colleagues will appear here. You can Accept or Reject them within 24 hours.",
         "no_answer" => "Leads where calls or messages were not answered will appear here for retry follow-up.",
         LeadViews.Care => "A lead appears here as soon as their first paid order is placed, including website orders.",
-        LeadViews.Interested => "Leads you mark as Interested appear here, ready for follow-up and an order.",
+        LeadViews.Interested => Project.IsMidFit ? "Leads you mark as Interested appear here, ready for doctor consultation or conversion." : "Leads you mark as Interested appear here, ready for follow-up and an order.",
         _ => "New enquiries appear here automatically as soon as someone messages your WhatsApp Business number.",
     };
 
@@ -1663,7 +1668,8 @@
             _currentMode = Mode;
             if (queryStatus != null) _statusFilter = queryStatus;
             else if (Mode == "no_answer") _statusFilter = LeadBuckets.NoAnswer;
-            else if (Mode == LeadViews.Leads && _statusFilter == LeadBuckets.NoAnswer) _statusFilter = LeadStatuses.New;
+            else if (Mode == LeadViews.Leads) _statusFilter = LeadStatuses.New;
+            else _statusFilter = "";
             if (prev is not null)
             {
                 _selected = null;
@@ -2133,7 +2139,9 @@
         _convertingFollowUpId = null;
         if (_selected?.Lead is { } l)
         {
-            _toast = $"Payment of ₹{amount:N0} verified and {l.Name} moved to Customer care. Book Onboarding Doctor Consultation.";
+            _toast = Project.IsMidFit
+                ? $"Payment of ₹{amount:N0} verified and {l.Name} marked as Converted. Book Onboarding Doctor Consultation."
+                : $"Payment of ₹{amount:N0} verified and {l.Name} moved to Customer care. Book Onboarding Doctor Consultation.";
             await RefreshDetailAsync(l.Id, keepNotes: true);
             await LoadAsync(false);
             _showOnboardingDialog = true;
@@ -2285,25 +2293,25 @@
         _ => "#9aa59e",
     };
 
-    private static string KpiHint(string status) => status switch
+    private string KpiHint(string status) => status switch
     {
         LeadBuckets.Older => "Before yesterday, still unopened",
         LeadBuckets.NoAnswer => "Last call or message unanswered",
         LeadStatuses.New => "Today and yesterday, awaiting first reply",
         LeadStatuses.Interested => "Showing buying intent",
         LeadStatuses.FollowUp => "Needs a callback",
-        LeadStatuses.Converted => "Became customers",
+        LeadStatuses.Converted => Project.IsMidFit ? "Paid members" : "Became customers",
         _ => "",
     };
 
-    private static string Label(string status) => status switch
+    private string Label(string status) => status switch
     {
         LeadBuckets.Older => "Older, not opened",
         LeadBuckets.NoAnswer => "No answer",
         LeadStatuses.New => "New",
         LeadStatuses.Interested => "Interested",
         LeadStatuses.FollowUp => "Follow-up",
-        LeadStatuses.Converted => "Customer",
+        LeadStatuses.Converted => Project.IsMidFit ? "Converted" : "Customer",
         LeadStatuses.NotInterested => "Not interested",
         _ => status,
     };

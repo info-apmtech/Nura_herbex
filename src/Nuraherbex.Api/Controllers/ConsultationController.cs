@@ -51,7 +51,7 @@ public class ConsultationController(ConsultationService consultations, RightsSer
     [HttpGet("completed-from-doctor")]
     public async Task<IActionResult> CompletedFromDoctor([FromQuery] string? q)
     {
-        var salesId = IsAdmin || CanAll("doctor_completed") ? null : MyId;
+        var salesId = IsAdmin || CanAll("doctor_completed") || CanAll("interested") || CanAll("leads") ? null : MyId;
         var res = await consultations.GetCompletedFromDoctorAsync(salesId, q);
         return Ok(res);
     }

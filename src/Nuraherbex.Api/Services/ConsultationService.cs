@@ -69,10 +69,12 @@ public class ConsultationService(
         if (lead is null) return new ApiResult { Success = false, Message = "Lead not found." };
 
         // Ensure slot is not already booked for same doctor
-        var slotEndUtc = req.ScheduledAtUtc.AddMinutes(req.DurationMinutes);
+        var slotMinUtc = req.ScheduledAtUtc.AddMinutes(-req.DurationMinutes + 1);
+        var slotMaxUtc = req.ScheduledAtUtc.AddMinutes(req.DurationMinutes);
         var conflict = await db.DoctorConsultations.AnyAsync(c =>
             c.Status != ConsultationStatus.Cancelled &&
-            Math.Abs(EF.Functions.DateDiffMinute(c.ScheduledAtUtc, req.ScheduledAtUtc)) < req.DurationMinutes &&
+            c.ScheduledAtUtc >= slotMinUtc &&
+            c.ScheduledAtUtc < slotMaxUtc &&
             (req.DoctorEmployeeId == null || c.DoctorEmployeeId == req.DoctorEmployeeId));
 
         if (conflict)
@@ -132,17 +134,31 @@ public class ConsultationService(
         consultation.CompletedByDoctorId = doctorEmployeeId;
         consultation.UpdatedAt = DateTime.UtcNow;
 
+        var isOnboarding = consultation.Type == ConsultationType.PaidOnboarding;
+        if (isOnboarding)
+        {
+            consultation.SalesFollowUpDone = true;
+            consultation.SalesFollowUpOutcome = "onboarding_completed";
+            consultation.SalesFollowUpAtUtc = DateTime.UtcNow;
+        }
+
         var lead = await db.Leads.FirstOrDefaultAsync(l => l.Id == consultation.LeadId);
         if (lead is not null)
         {
-            lead.ConsultationStatus = "completed_from_doctor";
+            lead.ConsultationStatus = isOnboarding ? "onboarding_completed" : "completed_from_doctor";
             lead.UpdatedAt = DateTime.UtcNow;
         }
 
         await db.SaveChangesAsync();
 
-        log.LogInformation("[Consultation] Consultation {Id} completed by Doctor {Doctor}", consultationId, doctorName);
-        return new ApiResult { Success = true, Message = "Consultation marked as completed. Lead is now moved to 'Completed from Doctor' queue." };
+        log.LogInformation("[Consultation] Consultation {Id} completed by Doctor {Doctor} ({Type})", consultationId, doctorName, consultation.Type);
+        return new ApiResult
+        {
+            Success = true,
+            Message = isOnboarding
+                ? "Onboarding consultation marked as completed."
+                : "Consultation marked as completed. Lead is now moved to 'Completed from Doctor' queue."
+        };
     }
 
     /// <summary>Returns list of consultations for Doctor Portal view.</summary>
@@ -314,7 +330,7 @@ public class ConsultationService(
                     LeadId = lead.Id,
                     AssignedToEmployeeId = lead.AssignedToEmployeeId ?? salesEmployeeId,
                     Type = "call",
-                    Title = "MidFit Post-Consultation Join Later Follow-up",
+                    Title = "Medfits Post-Consultation Join Later Follow-up",
                     Notes = req.Notes ?? req.Reason ?? "Customer requested to join later after doctor consultation.",
                     DueAt = dueAt,
                     Source = FollowUpSource.Manual,
@@ -342,8 +358,8 @@ public class ConsultationService(
         if (lead is null)
             return new MidFitPaymentLinkResponse { Success = false, Message = "Lead not found." };
 
-        var planName = string.IsNullOrWhiteSpace(req.PlanName) ? "MidFit Membership Plan" : req.PlanName.Trim();
-        var msgBody = $"Hello {lead.Name} 💪\nYour MidFit *{planName}* membership (₹{req.Amount:N0}) is ready!\nPlease complete the payment and reply with your payment screenshot or Transaction ID so we can immediately schedule your Onboarding Doctor Consultation.";
+        var planName = string.IsNullOrWhiteSpace(req.PlanName) ? "Medfits Membership Plan" : req.PlanName.Trim();
+        var msgBody = $"Hello {lead.Name} 💪\nYour Medfits *{planName}* membership (₹{req.Amount:N0}) is ready!\nPlease complete the payment and reply with your payment screenshot or Transaction ID so we can immediately schedule your Onboarding Doctor Consultation.";
 
         var sent = false;
         try
@@ -386,7 +402,7 @@ public class ConsultationService(
         if (lead is null)
             return new MidFitConvertResponse { Success = false, Message = "Lead not found." };
 
-        var planName = string.IsNullOrWhiteSpace(req.PlanName) ? "MidFit Membership Plan" : req.PlanName.Trim();
+        var planName = string.IsNullOrWhiteSpace(req.PlanName) ? "Medfits Membership Plan" : req.PlanName.Trim();
         var rawDigits = new string((lead.Phone ?? "").Where(char.IsDigit).ToArray());
         var canonicalPhone = CustomerAuthService.CanonicalPhone(rawDigits.Length >= 10 ? rawDigits : "9999999999");
         var last10 = canonicalPhone.Length > 10 ? canonicalPhone[^10..] : canonicalPhone;
@@ -450,11 +466,11 @@ public class ConsultationService(
             PaymentStatus = OrderPaymentStatus.Paid,
             PaymentRef = paymentRef,
             FulfillmentStatus = "DELIVERED",
-            Courier = "MidFit Digital",
+            Courier = "Medfits Digital",
             DeliveryStatus = "Membership Activated",
             ShippingMode = ShippingMode.Offline,
             OfflineDispatchNote = planName,
-            Notes = $"MidFit Membership · {planName} · Ref: {paymentRef} · Verified by {actorName}",
+            Notes = $"Medfits Membership · {planName} · Ref: {paymentRef} · Verified by {actorName}",
             DeliveryTrackingEvents =
             [
                 new TrackingEventDto
@@ -502,7 +518,7 @@ public class ConsultationService(
             LeadId = lead.Id,
             FromStatus = fromStatus,
             ToStatus = LeadStatus.Converted,
-            Note = $"MidFit {planName} (₹{req.Amount:N0}) · Ref: {paymentRef}",
+            Note = $"Medfits {planName} (₹{req.Amount:N0}) · Ref: {paymentRef}",
             ChangedBy = changedBy,
             CreatedAt = now,
         });
@@ -519,7 +535,7 @@ public class ConsultationService(
             }
         }
 
-        await leads.CloseOpenManualFollowUpsAsync(lead.Id, "Converted to paid MidFit member", changedBy);
+        await leads.CloseOpenManualFollowUpsAsync(lead.Id, "Converted to paid Medfits member", changedBy);
 
         if (req.ConsultationId is { } cId)
         {
@@ -555,7 +571,7 @@ public class ConsultationService(
         {
             Success = true,
             OrderId = orderId,
-            Message = $"Payment verified ({paymentRef})! {lead.Name} is now a paid MidFit member.",
+            Message = $"Payment verified ({paymentRef})! {lead.Name} is now a paid Medfits member.",
         };
     }
 }

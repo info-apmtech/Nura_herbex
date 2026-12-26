@@ -57,11 +57,15 @@ else
             else if (_activeTab == "formulation") { <AdminFormulationTab Ingredients="_ingredients" Metrics="_metrics" IngredientsChanged="OnIngredientsChanged" MetricsChanged="OnMetricsChanged" /> }
             else if (_activeTab == "content") { <AdminPageContentEditor /><AdminContentTab /> }
             else if (_activeTab == "crm") { <AdminCrmDashboard /> }
-            else if (_activeTab == "leads") { <AdminLeadsTab Mode="leads" /> }
-            else if (_activeTab == "transfers") { <AdminLeadsTab Mode="transfers" /> }
+            else if (_activeTab == "leads") { <AdminLeadsTab @key="@("leads")" Mode="leads" /> }
+            else if (_activeTab == "transfers") { <AdminLeadsTab @key="@("transfers")" Mode="transfers" /> }
             else if (_activeTab == "no_answer") { <AdminFollowUpsTab @key="@("no_answer")" Category="no_answer" /> }
-            else if (_activeTab == "interested") { <AdminFollowUpsTab @key="@("interested")" Category="hot" /> }
-            else if (_activeTab == "care") { <AdminLeadsTab Mode="care" /> }
+            else if (_activeTab == "interested")
+            {
+                @if (Project.IsMidFit) { <AdminLeadsTab @key="@("interested")" Mode="interested" /> }
+                else { <AdminFollowUpsTab @key="@("interested")" Category="hot" /> }
+            }
+            else if (_activeTab == "care") { <AdminLeadsTab @key="@("care")" Mode="care" /> }
             else if (_activeTab == "campaigns") { <AdminAdsDashboard /> }
             else if (_activeTab == "followups") { <AdminFollowUpsTab @key="@("followups")" Category="normal" /> }
             else if (_activeTab == "bulk_messages") { <AdminBulkMessagesTab /> }
@@ -257,7 +261,7 @@ else
                     next["no_answer"] = new NavBadge(due, rNa.Counts.Overdue > 0, $"{rNa.Counts.Overdue} overdue, {rNa.Counts.Today} due today");
             }
         }
-        if (AdminAuth.Can("interested") || AdminAuth.Can("followups"))
+        if (!Project.IsMidFit && (AdminAuth.Can("interested") || AdminAuth.Can("followups")))
         {
             var rHot = await Api.AdminFollowUpsAsync(category: "hot");
             if (rHot.Success)

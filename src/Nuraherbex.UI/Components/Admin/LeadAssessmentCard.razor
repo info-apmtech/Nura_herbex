@@ -3,7 +3,7 @@
 
 <section class="ld-sec ld-assess">
     <h4>
-        <span>@(Project.IsMidFit ? "MidFit Fitness & Health Assessment" : "Assessment Form")</span>
+        <span>@(Project.IsMidFit ? "Medfits Fitness & Health Assessment" : "Assessment Form")</span>
         @if (Lead.HasAssessment)
         {
             <span class="ld-pill ld-ok-pill">Completed</span>
@@ -452,9 +452,9 @@
                 IsDrinking = _drinking
             });
             _busy = false;
-            if (!res.Success) { _err = res.Message ?? "Could not save MidFit assessment."; return; }
+            if (!res.Success) { _err = res.Message ?? "Could not save Medfits assessment."; return; }
             _editing = false;
-            _msg = res.Message ?? "MidFit assessment saved.";
+            _msg = res.Message ?? "Medfits assessment saved.";
             await OnSaved.InvokeAsync(res.Message);
             return;
         }

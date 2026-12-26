@@ -7,7 +7,7 @@
       <header class="sa-header">
         <div class="sa-brand-mark" aria-hidden="true"><Icon Name="Sparkles" Size="19" /></div>
         <div class="sa-heading">
-          <h2 id="sa-title">@(Project.IsMidFit ? "MidFit Assistant" : "Stamix Assistant")</h2>
+          <h2 id="sa-title">@(Project.IsMidFit ? "Medfits Assistant" : "Stamix Assistant")</h2>
           <span>@(Project.IsMidFit ? "Fitness guide · Consultations & support" : "Product guide · Orders & support")</span>
         </div>
       </header>
@@ -50,7 +50,7 @@
 
       <div class="sa-footer">
         <form class="sa-composer" @onsubmit="Submit" @onsubmit:preventDefault>
-          <input @bind="_draft" @bind:event="oninput" maxlength="320" placeholder="@(Project.IsMidFit ? "Ask about MidFit…" : "Ask about Stamix…")" aria-label="Ask the Assistant" autocomplete="off" />
+          <input @bind="_draft" @bind:event="oninput" maxlength="320" placeholder="@(Project.IsMidFit ? "Ask about Medfits…" : "Ask about Stamix…")" aria-label="Ask the Assistant" autocomplete="off" />
           <button type="submit" aria-label="Send message" disabled="@string.IsNullOrWhiteSpace(_draft)">
             <Icon Name="Send" Size="16" />
           </button>
@@ -64,13 +64,13 @@
     <aside class="sa-preview" aria-label="Assistant welcome">
       <div class="sa-preview-heading">
         <span class="sa-preview-mark" aria-hidden="true"><Icon Name="Sparkles" Size="16" /></span>
-        <span class="sa-preview-title">@(Project.IsMidFit ? "MidFit Assistant" : "Stamix Assistant")</span>
+        <span class="sa-preview-title">@(Project.IsMidFit ? "Medfits Assistant" : "Stamix Assistant")</span>
         <button type="button" class="sa-preview-close" aria-label="Dismiss welcome message" @onclick="DismissWelcome">
           <Icon Name="X" Size="15" />
         </button>
       </div>
       <button type="button" class="sa-preview-body" @onclick="OpenAssistant">
-        <span class="sa-preview-greeting">@(Project.IsMidFit ? "Curious about MidFit?" : "Curious about Stamix?")</span>
+        <span class="sa-preview-greeting">@(Project.IsMidFit ? "Curious about Medfits?" : "Curious about Stamix?")</span>
         <span class="sa-preview-copy">@(Project.IsMidFit ? "Ask about fitness programs, doctor consultation or coach guidance. I'm here to help." : "Ask about ingredients, directions, or batch quality reports. I’m here to help.")</span>
         <span class="sa-preview-link">Ask a question <span aria-hidden="true">→</span></span>
       </button>

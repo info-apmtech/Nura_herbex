@@ -13,7 +13,7 @@ namespace Nuraherbex.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "admin,sales")]
-public class FollowUpController(NuraDbContext db, FollowUpService followUps, WhatsAppService whatsapp, RightsService rights) : StaffControllerBase(rights)
+public class FollowUpController(NuraDbContext db, FollowUpService followUps, WhatsAppService whatsapp, RightsService rights, IConfiguration config) : StaffControllerBase(rights)
 {
     private readonly NuraDbContext _db = db;
 
@@ -61,12 +61,23 @@ public class FollowUpController(NuraDbContext db, FollowUpService followUps, Wha
             }
             else if (cat == "normal")
             {
-                // Normal Follow Ups: filter out and exclude all No Answer and Hot Leads records. Only standard follow-ups remain.
-                q = q.Where(f =>
-                    !(_db.Leads.Any(l => l.Id == f.LeadId && (l.Status == LeadStatus.NoAnswer || l.NoAnswerAttempts > 0 || l.Status == LeadStatus.Interested)))
-                    && !f.Title.StartsWith("Retry:")
-                    && !f.Title.StartsWith("Hot Leads")
-                );
+                if (ProjectConfig.IsMidFit(config["ProjectName"]))
+                {
+                    // In Medfits, "Interested" shows the Interested leads view; scheduled follow-ups for Interested leads stay in Follow-ups.
+                    q = q.Where(f =>
+                        !(_db.Leads.Any(l => l.Id == f.LeadId && (l.Status == LeadStatus.NoAnswer || l.NoAnswerAttempts > 0) && l.Status != LeadStatus.Interested))
+                        && !f.Title.StartsWith("Retry:")
+                    );
+                }
+                else
+                {
+                    // Normal Follow Ups: filter out and exclude all No Answer and Hot Leads records. Only standard follow-ups remain.
+                    q = q.Where(f =>
+                        !(_db.Leads.Any(l => l.Id == f.LeadId && (l.Status == LeadStatus.NoAnswer || l.NoAnswerAttempts > 0 || l.Status == LeadStatus.Interested)))
+                        && !f.Title.StartsWith("Retry:")
+                        && !f.Title.StartsWith("Hot Leads")
+                    );
+                }
             }
             // If cat == "all", no category filter is applied.
         }

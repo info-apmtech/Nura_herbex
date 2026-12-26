@@ -24,7 +24,7 @@ public class HealthController : ControllerBase
         {
             status = "healthy",
             timestamp = DateTime.UtcNow,
-            service = isMidFit ? "MidFit Fitness Workspace API" : "Nura Herbex Stamix Ecommerce API",
+            service = isMidFit ? "Medfits Fitness Workspace API" : "Nura Herbex Stamix Ecommerce API",
             version = "1.0.0",
         });
     }

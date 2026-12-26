@@ -48,7 +48,7 @@
                 OnRangeSelected="OnRangeSelectedAsync" />
 
             <ExportButton Title="@($"Employee report ({RangeSummary})")"
-                          FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-employee-report-{_from}-{_to}")"
+                          FileName="@($"{(Project.IsMidFit ? "medfits" : "nura")}-employee-report-{_from}-{_to}")"
                           Columns="@ExportColumns"
                           Rows="ExportRows"
                           Disabled="@(_data is null || (_viewMode == "summary" ? _data.ByEmployee.Count == 0 : _data.DailyBreakdown.Count == 0))" />
@@ -1202,7 +1202,7 @@
             })).ToList();
 
         var title = $"{_drillDownTitle} - {_drillDownEmployeeName ?? "All"}";
-        var fileName = $"{(Project.IsMidFit ? "medfit" : "nura")}-{_drillDownType}-{_from}-{_to}";
+        var fileName = $"{(Project.IsMidFit ? "medfits" : "nura")}-{_drillDownType}-{_from}-{_to}";
         await Exporter.RunAsync("csv", fileName, title, cols, rows);
     }
 

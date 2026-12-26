@@ -1,10 +1,11 @@
 @inject ApiClient Api
+@inject ProjectState Project
 
 @* "Schedule a follow-up" dialog. Pass a lead to fix it, or leave LeadId empty to search for one. *@
 <div class="fu-modal-backdrop" @onclick="OnClose">
     <div class="fu-modal" role="dialog" aria-modal="true" aria-label="Schedule a follow-up" @onclick:stopPropagation="true">
         <header>
-            <h3>Schedule @(string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.Interested, StringComparison.OrdinalIgnoreCase) ? "Hot Leads Follow-up" : string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.NoAnswer, StringComparison.OrdinalIgnoreCase) ? "No Answer Follow-up" : "a follow-up")</h3>
+            <h3>Schedule @(string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.Interested, StringComparison.OrdinalIgnoreCase) ? (Project.IsMidFit ? "Interested Follow-up" : "Hot Leads Follow-up") : string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.NoAnswer, StringComparison.OrdinalIgnoreCase) ? "No Answer Follow-up" : "a follow-up")</h3>
             <button type="button" class="em-x" aria-label="Close" @onclick="OnClose"><Icon Name="X" Size="16" /></button>
         </header>
 
@@ -39,7 +40,7 @@
             @* 2. what *@
             <div class="fu-step"><span>2</span> What should happen?</div>
             <div class="fu-types">
-                @foreach (var t in Types)
+                @foreach (var t in ActiveTypes)
                 {
                     var type = t;
                     <button type="button" class="@($"fu-type {(_type == type ? "is-picked" : "")}")" @onclick="() => _type = type"><Icon Name="@FuFmt.Icon(type)" Size="16" /> @FuFmt.TypeLabel(type)</button>
@@ -100,6 +101,8 @@
     private bool _isNewLead => string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.New, StringComparison.OrdinalIgnoreCase);
 
     private static readonly string[] Types = [FollowUpTypes.Call, FollowUpTypes.WhatsApp, FollowUpTypes.Reorder, FollowUpTypes.Other];
+    private static readonly string[] MidFitTypes = [FollowUpTypes.Call, FollowUpTypes.WhatsApp, FollowUpTypes.Other];
+    private string[] ActiveTypes => Project.IsMidFit ? MidFitTypes : Types;
 
     private LeadDto? _lead;
     private List<LeadDto> _hits = new();
@@ -134,7 +137,7 @@
         if (_lead is null) return;
         _busy = true; _error = null;
         var defaultTitle = string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.Interested, StringComparison.OrdinalIgnoreCase)
-            ? "Hot Leads Follow-up"
+            ? (Project.IsMidFit ? "Interested Follow-up" : "Hot Leads Follow-up")
             : string.Equals(_lead?.Status ?? LeadStatus, LeadStatuses.NoAnswer, StringComparison.OrdinalIgnoreCase)
                 ? "No Answer Follow-up"
                 : null;

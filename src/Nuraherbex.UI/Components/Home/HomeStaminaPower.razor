@@ -17,7 +17,7 @@
 
     <div class="nh-power-inner">
         <div class="nh-power-visual nhs" data-nh-reveal="left">
-            <div class="nhs-stage" aria-label="@(Project.IsMidFit ? "MidFit transformation method" : "STAMIX daily ritual")">
+            <div class="nhs-stage" aria-label="@(Project.IsMidFit ? "Medfits transformation method" : "STAMIX daily ritual")">
                 <span class="nhs-glow" aria-hidden="true"></span>
                 <span class="nhs-ring r1" aria-hidden="true"></span>
                 <span class="nhs-ring r2" aria-hidden="true"></span>
@@ -26,7 +26,7 @@
                 {
                     <div style="width:170px;height:170px;border-radius:36px;background:linear-gradient(135deg,rgba(115,45,189,0.35),rgba(234,88,12,0.4));border:2px solid rgba(255,255,255,0.3);box-shadow:0 20px 50px rgba(0,0,0,0.6);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:30px auto;position:relative;z-index:2;">
                         <span style="font-size:46px;font-weight:900;color:#fff;">M</span>
-                        <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#fdba74;margin-top:6px;">MIDFIT PROTOCOL</span>
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#fdba74;margin-top:6px;">MEDFITS PROTOCOL</span>
                     </div>
                 }
                 else
@@ -62,7 +62,7 @@
         </div>
 
         <div class="nh-power-copy">
-            <span class="nh-eyebrow light" data-nh-reveal>@(Project.IsMidFit ? "THE MIDFIT METHOD · PROTOCOL" : "STAMIX · STAMINA POWER")</span>
+            <span class="nh-eyebrow light" data-nh-reveal>@(Project.IsMidFit ? "THE MEDFITS METHOD · PROTOCOL" : "STAMIX · STAMINA POWER")</span>
             <h2 class="nh-power-title" data-nh-reveal>
                 @(Project.IsMidFit ? "Fuel the strength" : "Fuel the strength")<br />
                 @(Project.IsMidFit ? "you deserve to " : "you were ")<em>@(Project.IsMidFit ? "achieve." : "born with.")</em>
@@ -109,7 +109,7 @@
                 <button class="nh-btn-light" @onclick="AddStamix">
                     <Icon Name="Zap" Size="18" /> <span>@(Project.IsMidFit ? "Book Free Consultation" : "Add STAMIX — " + SiteConfig.Money(_price))</span>
                 </button>
-                <button class="nh-btn-ghost" @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20know%20more%20about%20your%20fitness%20programs" : "/products/stamix")'>
+                <button class="nh-btn-ghost" @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20Medfits,%20I%20would%20like%20to%20know%20more%20about%20your%20fitness%20programs" : "/products/stamix")'>
                     <span>@(Project.IsMidFit ? "Chat on WhatsApp" : "Explore the formula")</span> <Icon Name="ArrowRight" Size="16" />
                 </button>
             </div>
@@ -150,7 +150,7 @@
         if (Project.IsMidFit)
         {
             _price = 2499m;
-            _cartName = "MIDFIT 360 — Transformation Protocol";
+            _cartName = "MEDFITS 360 — Transformation Protocol";
             _cartServing = "12-Week Transformation Plan";
             return;
         }
@@ -180,7 +180,7 @@
     {
         if (Project.IsMidFit)
         {
-            Nav.NavigateTo("https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20book%20a%20free%20fitness%20consultation");
+            Nav.NavigateTo("https://wa.me/919047479047?text=Hi%20Medfits,%20I%20would%20like%20to%20book%20a%20free%20fitness%20consultation");
             return;
         }
 

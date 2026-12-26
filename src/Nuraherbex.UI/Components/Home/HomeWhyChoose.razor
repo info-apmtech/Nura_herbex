@@ -4,8 +4,8 @@
 <section id="why-nura" class="nhw">
     <div class="nhw-inner">
         <div class="nh-section-head" data-nh-reveal>
-            <span class="nh-eyebrow">@(Project.IsMidFit ? "THE MIDFIT DIFFERENCE" : "THE NURA HERBEX DIFFERENCE")</span>
-            <h2 class="nhw-title">Why @(Project.IsMidFit ? "members" : "customers") choose <em>@(Project.IsMidFit ? "MidFit" : "Nura Herbex")</em></h2>
+            <span class="nh-eyebrow">@(Project.IsMidFit ? "THE MEDFITS DIFFERENCE" : "THE NURA HERBEX DIFFERENCE")</span>
+            <h2 class="nhw-title">Why @(Project.IsMidFit ? "members" : "customers") choose <em>@(Project.IsMidFit ? "Medfits" : "Nura Herbex")</em></h2>
             <p class="nhw-sub">@(Project.IsMidFit ? "Personalized protocols, one standard: dedicated 1-on-1 coach, doctor clinical oversight and daily WhatsApp accountability." : "Two focused formulas, one standard: honest ingredients, full-size servings and a batch you can verify yourself.")</p>
         </div>
 
@@ -16,7 +16,7 @@
                 {
                     <div role="columnheader" class="nhw-prod nhw-stamix">
                         <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;box-shadow:0 4px 12px rgba(115,45,189,0.3);">M</div>
-                        <strong>MIDFIT 360</strong>
+                        <strong>MEDFITS 360</strong>
                         <small>Fat loss &amp; health</small>
                         <button type="button" @onclick='() => Nav.NavigateTo("/#consultation")'>Consult <Icon Name="ArrowRight" Size="13" /></button>
                     </div>
@@ -58,7 +58,7 @@
             {
                 <div class="nhw-row" role="row">
                     <span role="rowheader" class="nhw-label"><i><Icon Name="@r.Icon" Size="17" /></i>@r.Label</span>
-                    <span role="cell" class="nhw-cell nhw-stamix" data-label="@(Project.IsMidFit ? "MIDFIT 360" : "STAMIX")"><WhyMark Ok="@r.Ok" />@r.Stamix</span>
+                    <span role="cell" class="nhw-cell nhw-stamix" data-label="@(Project.IsMidFit ? "MEDFITS 360" : "STAMIX")"><WhyMark Ok="@r.Ok" />@r.Stamix</span>
                     <span role="cell" class="nhw-cell nhw-gut" data-label="@(Project.IsMidFit ? "HYPERTROPHY" : "GUT 365")"><WhyMark Ok="@r.Ok" />@r.Gut</span>
                     <span role="cell" class="nhw-cell nhw-typ" data-label="@(Project.IsMidFit ? "Gym Apps" : "Typical")"><WhyMark Ok="false" />@r.Typical</span>
                 </div>

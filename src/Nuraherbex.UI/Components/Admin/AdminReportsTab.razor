@@ -75,7 +75,7 @@
             </section>
         }
 
-        <DataTable @ref="_table" TItem="List<string>" Items="_view" Columns="_cols" Loading="_loading" Title="@($"{rep.Title} report")" FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-{rep.Key}-report")"
+        <DataTable @ref="_table" TItem="List<string>" Items="_view" Columns="_cols" Loading="_loading" Title="@($"{rep.Title} report")" FileName="@($"{(Project.IsMidFit ? "medfits" : "nura")}-{rep.Key}-report")"
                    ExportMeta="@ExportMeta" RowDetail="@TrailFor(rep)" SearchPlaceholder="@($"Quick search in {rep.Title.ToLowerInvariant()}")" EmptyText="No records match these filters." PageSize="25">
             <ExportActions>
                 @if (SummaryDateColumn(rep) >= 0)
@@ -84,7 +84,7 @@
                                   IconName="BarChart3"
                                   ShowSerial="false"
                                   Title="@($"{rep.Title} date-wise summary")"
-                                  FileName="@($"{(Project.IsMidFit ? "medfit" : "nura")}-{rep.Key}-summary")"
+                                  FileName="@($"{(Project.IsMidFit ? "medfits" : "nura")}-{rep.Key}-summary")"
                                   Columns="@SummaryColumns(rep)"
                                   Rows="@(() => SummaryRows(rep))"
                                   Meta="@ExportMeta"

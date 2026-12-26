@@ -201,7 +201,7 @@ public partial class WhatsAppService(
         {
             var isMidFit = ProjectConfig.IsMidFit(config?["ProjectName"]);
             var stopReply = isMidFit
-                ? "You have been unsubscribed from MidFit messages. Reply START any time to opt back in. 💪"
+                ? "You have been unsubscribed from Medfits messages. Reply START any time to opt back in. 💪"
                 : "You have been unsubscribed from Nura Herbex messages. Reply START any time to opt back in. 🌿";
             if (_o.CanSend) await SendTextAsync(from, stopReply);
             return;
@@ -847,7 +847,7 @@ public partial class WhatsAppService(
         !string.IsNullOrWhiteSpace(_o.OrderConfirmationTemplate)
             ? SendTemplateAsync(o.CustomerPhone, _o.OrderConfirmationTemplate, [o.CustomerName.Split(' ')[0], o.Id, $"₹{o.TotalAmount:N0}"], o.Id)
             : SendTextAsync(o.CustomerPhone, IsMidFit
-                ? $"✅ Hi {o.CustomerName.Split(' ')[0]}, your MidFit plan/order *{o.Id}* (₹{o.TotalAmount:N0}) is confirmed. Our team will message you shortly. 💪"
+                ? $"✅ Hi {o.CustomerName.Split(' ')[0]}, your Medfits plan/order *{o.Id}* (₹{o.TotalAmount:N0}) is confirmed. Our team will message you shortly. 💪"
                 : $"✅ Hi {o.CustomerName.Split(' ')[0]}, your Stamix™ order *{o.Id}* (₹{o.TotalAmount:N0}) is confirmed. We'll message you once it ships. 🌿", o.Id);
 
     public Task NotifyShippedAsync(Order o) =>
@@ -859,6 +859,6 @@ public partial class WhatsAppService(
         !string.IsNullOrWhiteSpace(_o.OrderDeliveredTemplate)
             ? SendTemplateAsync(o.CustomerPhone, _o.OrderDeliveredTemplate, [o.CustomerName.Split(' ')[0], o.Id], o.Id)
             : SendTextAsync(o.CustomerPhone, IsMidFit
-                ? $"🎉 Your MidFit order *{o.Id}* is complete! Enjoy your fitness journey — and we'd love your feedback! 💪"
+                ? $"🎉 Your Medfits order *{o.Id}* is complete! Enjoy your fitness journey — and we'd love your feedback! 💪"
                 : $"🎉 Your Stamix™ order *{o.Id}* has been delivered. Enjoy — and we'd love your review!", o.Id);
 }

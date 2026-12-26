@@ -21,7 +21,7 @@
             <div class="nhf-move-actions">
                 @if (Project.IsMidFit)
                 {
-                    <a class="nhf-move-btn" href="https://wa.me/919047479047?text=Hi%20MidFit,%20I%20would%20like%20to%20book%20a%20consultation">Book Consultation <Icon Name="ArrowRight" Size="16" /></a>
+                    <a class="nhf-move-btn" href="https://wa.me/919047479047?text=Hi%20Medfits,%20I%20would%20like%20to%20book%20a%20consultation">Book Consultation <Icon Name="ArrowRight" Size="16" /></a>
                     <a class="nhf-move-link" href="/admin">Admin Workspace</a>
                 }
                 else
@@ -35,11 +35,11 @@
 
     <div class="nhf-main">
         <div class="nhf-brand">
-            <button type="button" class="nhf-logo" @onclick="GoTop" aria-label="@(Project.IsMidFit ? "MidFit home" : "Nura Herbex home")">
+            <button type="button" class="nhf-logo" @onclick="GoTop" aria-label="@(Project.IsMidFit ? "Medfits home" : "Nura Herbex home")">
                 @if (Project.IsMidFit)
                 {
                     <span style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:20px;box-shadow:0 3px 10px rgba(115,45,189,0.3);flex-shrink:0;">M</span>
-                    <span><strong>MID<em>FIT</em></strong><small>Fitness &amp; Wellness</small></span>
+                    <span><strong>MED<em>FITS</em></strong><small>Fitness &amp; Wellness</small></span>
                 }
                 else
                 {
@@ -73,7 +73,7 @@
             <h4>@(Project.IsMidFit ? "Programs" : "Shop")</h4>
             @if (Project.IsMidFit)
             {
-                <a href="/#featured-products">MIDFIT 360</a>
+                <a href="/#featured-products">MEDFITS 360</a>
                 <a href="/#featured-products">HYPERTROPHY</a>
                 <a href="https://wa.me/919047479047">Doctor Consultation</a>
                 <a href="/admin">Admin Workspace</a>
@@ -130,7 +130,7 @@
     </div>
 
     <div class="nhf-bottom">
-        <small>© @DateTime.Now.Year @(Project.IsMidFit ? "MidFit" : "Nura Herbex"). All rights reserved.</small>
+        <small>© @DateTime.Now.Year @(Project.IsMidFit ? "Medfits" : "Nura Herbex"). All rights reserved.</small>
         <ul class="nhf-pay" aria-label="Accepted payment methods">
             <li>UPI</li><li>Cards</li><li>Net Banking</li><li>Wallets</li>
         </ul>

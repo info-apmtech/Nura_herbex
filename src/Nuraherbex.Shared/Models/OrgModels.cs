@@ -95,7 +95,7 @@ public static class PageCatalog
     [
         ("Sales executive", "Works own leads, hot leads, customers, follow-ups and tasks", new() { ["crm"] = 1, ["leads"] = 1, ["no_answer"] = 1, ["interested"] = 1, ["doctor_completed"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1 }),
         ("Sales manager", "Sees and manages the whole sales team", new() { ["crm"] = 2, ["leads"] = 2, ["no_answer"] = 2, ["interested"] = 2, ["doctor_completed"] = 2, ["care"] = 2, ["followups"] = 2, ["tasks"] = 2, ["customers"] = 1, ["orders"] = 1, ["team"] = 1, ["reports"] = 2, ["campaigns"] = 2, ["bulk_messages"] = 2, ["drive_files"] = 2 }),
-        ("Doctor", "Conducts MidFit consultations, adds clinical notes and marks done", new() { ["doctor_portal"] = 2 }),
+        ("Doctor", "Conducts Medfits consultations, adds clinical notes and marks done", new() { ["doctor_portal"] = 2 }),
         ("Customer support", "Looks after paid customers, checks orders and reviews", new() { ["leads"] = 1, ["no_answer"] = 1, ["care"] = 1, ["followups"] = 1, ["tasks"] = 1, ["customers"] = 1, ["orders"] = 1, ["reviews"] = 2 }),
         ("Operations", "Packs and ships orders, manages stock", new() { ["tasks"] = 1, ["overview"] = 1, ["orders"] = 2, ["payments"] = 1, ["customers"] = 1, ["products"] = 2, ["batches"] = 2, ["coupons"] = 1, ["bulk_messages"] = 2, ["drive_files"] = 2 }),
         ("Marketing", "Runs campaigns, coupons, reviews and website content", new() { ["leads"] = 1, ["followups"] = 1, ["tasks"] = 1, ["customers"] = 1, ["reviews"] = 2, ["coupons"] = 2, ["content"] = 2, ["whatsapp"] = 1 }),

@@ -73,7 +73,7 @@
                                     <Icon Name="ShoppingBag" Size="18" /><span>@(Project.IsMidFit ? "Enroll Now" : "Add to Cart")</span>
                                 }
                             </button>
-                            <button type="button" class="nhp-details" @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20MidFit,%20I%20am%20interested%20in%20" + Uri.EscapeDataString(p.Name) : p.DetailsUrl)'>
+                            <button type="button" class="nhp-details" @onclick='() => Nav.NavigateTo(Project.IsMidFit ? "https://wa.me/919047479047?text=Hi%20Medfits,%20I%20am%20interested%20in%20" + Uri.EscapeDataString(p.Name) : p.DetailsUrl)'>
                                 <span>Details</span><Icon Name="ArrowRight" Size="15" />
                             </button>
                         </div>
@@ -105,18 +105,18 @@
 
     private static readonly Product[] MidFitDefaults =
     {
-        new("midfit-360", "MIDFIT 360", "Body Transformation & Health",
+        new("midfit-360", "MEDFITS 360", "Body Transformation & Health",
             "12-week comprehensive fat loss, metabolic conditioning & clinical health blueprint.",
             new[] { "Doctor-backed initial assessment", "Custom workout & diet blueprint", "Daily WhatsApp habit tracking" },
             "12-Week Transformation · 1-on-1 Coach", 2499m,
             "_content/Nuraherbex.UI/images/product-1.png", "nhp-gut", "Popular", "Doctor Backed", "Activity",
-            "MIDFIT 360 — Body Transformation Protocol", "12-Week Transformation Plan", "#consultation", "_content/Nuraherbex.UI/images/product-1.png"),
-        new("midfit-hypertrophy", "MIDFIT HYPERTROPHY", "Strength & Muscle Architecture",
+            "MEDFITS 360 — Body Transformation Protocol", "12-Week Transformation Plan", "#consultation", "_content/Nuraherbex.UI/images/product-1.png"),
+        new("midfit-hypertrophy", "MEDFITS HYPERTROPHY", "Strength & Muscle Architecture",
             "Targeted hypertrophy, progressive overload tracking & clean nutrition blueprint.",
             new[] { "Tailored strength & muscle building", "Macro & high-protein diet roadmap", "Weekly form video evaluation" },
             "12-Week Transformation · Strength Coach", 2999m,
             "_content/Nuraherbex.UI/images/product-2.png", "nhp-stamix", "Elite", "Strength Protocol", "Flame",
-            "MIDFIT HYPERTROPHY — Muscle Protocol", "12-Week Transformation Plan", "#consultation", "_content/Nuraherbex.UI/images/product-2.png"),
+            "MEDFITS HYPERTROPHY — Muscle Protocol", "12-Week Transformation Plan", "#consultation", "_content/Nuraherbex.UI/images/product-2.png"),
     };
 
     // Presentation only (artwork, theme, pill). Names, prices, copy and highlights come from the database via CatalogState.

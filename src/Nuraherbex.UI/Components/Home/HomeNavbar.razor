@@ -8,13 +8,13 @@
     <div class="nh-nav-inner">
         
         @* Brand Logo *@
-        <button @onclick="GoHome" class="nh-nav-brand" aria-label="@(Project.IsMidFit ? "MidFit Home" : "Nura Herbex Home")">
+        <button @onclick="GoHome" class="nh-nav-brand" aria-label="@(Project.IsMidFit ? "Medfits Home" : "Nura Herbex Home")">
             @if (Project.IsMidFit)
             {
                 <span class="nh-nav-logo" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:20px;font-family:Inter,system-ui,sans-serif;box-shadow:0 3px 10px rgba(115,45,189,0.3);flex-shrink:0;">M</span>
                 <div class="nh-nav-brand-text">
                     <span class="nh-nav-brand-title">
-                        MID<span>FIT</span><sup>®</sup>
+                        MED<span>FITS</span><sup>®</sup>
                     </span>
                     <span class="nh-nav-brand-sub">Fitness &amp; Wellness</span>
                 </div>
@@ -31,21 +31,23 @@
             }
         </button>
 
-        @* Right Actions: Search, Cart with purple badge, Hamburger Menu *@
+        @* Right Actions: Search & Cart (Nura Herbex only), Hamburger Menu *@
         <div class="nh-nav-actions">
-            
-            @* Search Button *@
-            <button @onclick="ToggleSearch" aria-label="Search Store" class="nh-nav-btn">
-                <Icon Name="Search" Size="20" StrokeWidth="2" />
-            </button>
+            @if (!Project.IsMidFit)
+            {
+                @* Search Button *@
+                <button @onclick="ToggleSearch" aria-label="Search Store" class="nh-nav-btn">
+                    <Icon Name="Search" Size="20" StrokeWidth="2" />
+                </button>
 
-            @* Cart Button with Purple Item Count Badge *@
-            <button @onclick="OpenCart" aria-label="Shopping Cart" class="nh-nav-btn">
-                <Icon Name="ShoppingBag" Size="20" StrokeWidth="2" />
-                <span class="nh-cart-badge">
-                    @(Cart.ItemCount > 0 ? Cart.ItemCount : 1)
-                </span>
-            </button>
+                @* Cart Button with Purple Item Count Badge *@
+                <button @onclick="OpenCart" aria-label="Shopping Cart" class="nh-nav-btn">
+                    <Icon Name="ShoppingBag" Size="20" StrokeWidth="2" />
+                    <span class="nh-cart-badge">
+                        @(Cart.ItemCount > 0 ? Cart.ItemCount : 1)
+                    </span>
+                </button>
+            }
 
             @* Hamburger Menu Button *@
             <button @onclick="ToggleMenu" aria-label="Open Navigation Menu" class="nh-nav-btn">
@@ -86,7 +88,7 @@
                 @if (Project.IsMidFit)
                 {
                     <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#732dbd,#9333ea);color:#fff;font-weight:900;font-size:18px;">M</span>
-                    <span><strong>MIDFIT</strong><small>Fitness &amp; Wellness</small></span>
+                    <span><strong>MEDFITS</strong><small>Fitness &amp; Wellness</small></span>
                 }
                 else
                 {
@@ -98,7 +100,7 @@
         </div>
 
         <nav class="nhd-body" aria-label="Main">
-            @foreach (var group in MenuGroups)
+            @foreach (var group in ActiveMenuGroups)
             {
                 <span class="nhd-label">@group.Title</span>
                 @foreach (var item in group.Items)
@@ -114,10 +116,20 @@
         </nav>
 
         <div class="nhd-foot">
-            <button type="button" class="nhd-cart" @onclick='() => { CloseMenu(); Cart.SetOpen(true); }'>
-                <Icon Name="ShoppingBag" Size="17" /> <span>View cart (@Cart.ItemCount)</span>
-            </button>
-            <p>Need help? <a href="mailto:@SiteConfig.ContactEmail">@SiteConfig.ContactEmail</a></p>
+            @if (Project.IsMidFit)
+            {
+                <a class="nhd-cart" href="https://wa.me/919047479047?text=Hi%20Medfits,%20I%20would%20like%20to%20book%20a%20free%20consultation" style="text-decoration:none;">
+                    <Icon Name="MessageSquare" Size="17" /> <span>Book Consultation</span>
+                </a>
+                <p>Need help? <a href="mailto:care@medfits.in">care@medfits.in</a></p>
+            }
+            else
+            {
+                <button type="button" class="nhd-cart" @onclick='() => { CloseMenu(); Cart.SetOpen(true); }'>
+                    <Icon Name="ShoppingBag" Size="17" /> <span>View cart (@Cart.ItemCount)</span>
+                </button>
+                <p>Need help? <a href="mailto:@SiteConfig.ContactEmail">@SiteConfig.ContactEmail</a></p>
+            }
         </div>
     </aside>
 }
@@ -161,6 +173,26 @@
 
     private sealed record MenuItem(string Icon, string Title, string Text, string Url);
     private sealed record MenuGroup(string Title, MenuItem[] Items);
+
+    private MenuGroup[] ActiveMenuGroups => Project.IsMidFit ? MidFitMenuGroups : MenuGroups;
+
+    private static readonly MenuGroup[] MidFitMenuGroups =
+    [
+        new("Discover",
+        [
+            new("Sparkles", "Home", "Back to the front page", "/"),
+            new("Activity", "Programs", "MEDFITS 360 and HYPERTROPHY", "/#featured-products"),
+            new("Leaf", "Our story", "Science-backed fitness coaching", "/our-story"),
+            new("Clock", "The Medfits method", "How transformation works", "/#stamina-power"),
+        ]),
+        new("Support",
+        [
+            new("Star", "Member stories", "Real transformations", "/#reviews"),
+            new("MessageSquare", "FAQs", "Quick answers", "/#faq"),
+            new("Phone", "Consultation", "Book a free 1-on-1 call", "/#consultation"),
+            new("Lock", "Workspace", "Team sign-in", "/admin"),
+        ]),
+    ];
 
     private static readonly MenuGroup[] MenuGroups =
     [

@@ -36,8 +36,8 @@ builder.Services.Configure<EmailOptions>(cfg.GetSection(EmailOptions.Section));
 // ---- Database & Multi-Project Configuration --------------------------------------------
 var projectName = cfg["ProjectName"] ?? ProjectConfig.NeuraHerbex;
 var isMidFit = ProjectConfig.IsMidFit(projectName);
-var brandApiTitle = isMidFit ? "MidFit API" : "Nura Herbex API";
-var brandApiDesc = isMidFit ? "MidFit fitness workspace, consultation, leads, follow-ups, and staff admin API." : "Store, orders, PayU payments, admin, Shadowfax shipping, legacy Shiprocket tracking, and WhatsApp webhooks.";
+var brandApiTitle = isMidFit ? "Medfits API" : "Nura Herbex API";
+var brandApiDesc = isMidFit ? "Medfits fitness workspace, consultation, leads, follow-ups, and staff admin API." : "Store, orders, PayU payments, admin, Shadowfax shipping, legacy Shiprocket tracking, and WhatsApp webhooks.";
 
 // WhatsApp configuration: MidFit uses MidFit_WhatsApp when active, otherwise WhatsApp
 if (ProjectConfig.IsMidFit(projectName) && cfg.GetSection("MidFit_WhatsApp").Exists())

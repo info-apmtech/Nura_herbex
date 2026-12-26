@@ -783,7 +783,7 @@ public class LeadService(NuraDbContext db, IOptions<WhatsAppOptions> options, IL
             lead.AssessmentUpdatedAt = now;
             lead.UpdatedAt = now;
             await db.SaveChangesAsync();
-            return (true, "MidFit assessment saved successfully. Notes are now unlocked.");
+            return (true, "Medfits assessment saved successfully. Notes are now unlocked.");
         }
 
         if (r.Age is < 10 or > 120) return (false, "Enter a valid age between 10 and 120.");

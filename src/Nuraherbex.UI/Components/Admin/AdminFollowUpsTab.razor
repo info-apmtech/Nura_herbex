@@ -19,7 +19,10 @@
         <nav class="fu-views" role="tablist">
             <button type="button" role="tab" class="@ViewClass("tasks")" @onclick='() => _view = "tasks"'>To do</button>
             <button type="button" role="tab" class="@ViewClass("report")" @onclick='() => _view = "report"'>Report</button>
-            <button type="button" role="tab" class="@ViewClass("plan")" @onclick='() => _view = "plan"'>15-day plan</button>
+            @if (!Project.IsMidFit)
+            {
+                <button type="button" role="tab" class="@ViewClass("plan")" @onclick='() => _view = "plan"'>15-day plan</button>
+            }
         </nav>
     }
 
@@ -187,8 +190,8 @@
             ? "Every unanswered lead scheduled for retry calls across the team: what is overdue, what is due today, and what is scheduled next."
             : "Your unanswered retry calls to do. Late ones come first.",
         "hot" or "interested" => AdminAuth.CanAll("followups")
-            ? "High-intent hot leads with scheduled follow-ups across the team: what is overdue, what is due today, and what is coming."
-            : "Your hot leads to follow up. Late ones come first.",
+            ? (Project.IsMidFit ? "Interested leads with scheduled follow-ups across the team: what is overdue, what is due today, and what is coming." : "High-intent hot leads with scheduled follow-ups across the team: what is overdue, what is due today, and what is coming.")
+            : (Project.IsMidFit ? "Your interested leads to follow up. Late ones come first." : "Your hot leads to follow up. Late ones come first."),
         _ => AdminAuth.CanAll("followups")
             ? "Every standard call, message and order check across the team: what is late, what is due today, and what is coming."
             : "Your calls and messages to do. Late ones come first."
@@ -197,21 +200,21 @@
     private string ExportTitle => Category switch
     {
         "no_answer" => "No Answer Follow-ups",
-        "hot" or "interested" => "Hot Leads Follow-ups",
+        "hot" or "interested" => Project.IsMidFit ? "Interested Follow-ups" : "Hot Leads Follow-ups",
         _ => "Follow-ups"
     };
 
     private string ExportFileName => Category switch
     {
-        "no_answer" => Project.IsMidFit ? "medfit-no-answer-followups" : "nura-no-answer-followups",
-        "hot" or "interested" => Project.IsMidFit ? "medfit-hot-leads-followups" : "nura-hot-leads-followups",
-        _ => Project.IsMidFit ? "medfit-followups" : "nura-followups"
+        "no_answer" => Project.IsMidFit ? "medfits-no-answer-followups" : "nura-no-answer-followups",
+        "hot" or "interested" => Project.IsMidFit ? "medfits-hot-leads-followups" : "nura-hot-leads-followups",
+        _ => Project.IsMidFit ? "medfits-followups" : "nura-followups"
     };
 
     private string NewButtonText => Category switch
     {
         "no_answer" => "New retry follow-up",
-        "hot" or "interested" => "New hot lead follow-up",
+        "hot" or "interested" => Project.IsMidFit ? "New interested follow-up" : "New hot lead follow-up",
         _ => "New follow-up"
     };
 
@@ -229,13 +232,13 @@
         },
         "hot" or "interested" => _scope switch
         {
-            "all" => "No pending hot lead follow-ups",
-            "overdue" => "No overdue hot leads",
-            "today" => "No hot leads follow-ups due today",
-            "tomorrow" => "No hot leads due tomorrow",
-            "later" => "No hot leads scheduled for later dates",
-            "done" => "No completed hot lead follow-ups yet",
-            _ => "No hot leads follow-ups",
+            "all" => Project.IsMidFit ? "No pending interested follow-ups" : "No pending hot lead follow-ups",
+            "overdue" => Project.IsMidFit ? "No overdue interested leads" : "No overdue hot leads",
+            "today" => Project.IsMidFit ? "No interested follow-ups due today" : "No hot leads follow-ups due today",
+            "tomorrow" => Project.IsMidFit ? "No interested leads due tomorrow" : "No hot leads due tomorrow",
+            "later" => Project.IsMidFit ? "No interested leads scheduled for later dates" : "No hot leads scheduled for later dates",
+            "done" => Project.IsMidFit ? "No completed interested follow-ups yet" : "No completed hot lead follow-ups yet",
+            _ => Project.IsMidFit ? "No interested follow-ups" : "No hot leads follow-ups",
         },
         _ => _scope switch
         {
